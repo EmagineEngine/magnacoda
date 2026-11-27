@@ -740,6 +740,109 @@ def recheck_cmd(
         _echo(f"Type {bold} to see it.")
 
 
+@main.command(name="login")
+@click.argument("url", required=False)
+@click.option(
+    "-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None,
+    help="Save the login to this file instead, for --storage-state.",
+)  # fmt: skip
+def login_cmd(url: str | None, output: Path | None) -> None:
+    """Open a browser window at URL; log in there and close it, and the login is saved for `scan --login`
+    (in the settings folder; with -o, to a file of your own for `scan --storage-state`)."""
+    from magnacoda.browser import login
+
+    if url is None:
+        if not _is_interactive():
+            raise click.UsageError("Give the address of the login page, such as example.com/login.")
+        url = _prompt_nonempty("Address of the login page")
+    try:
+        address = addresses.interpret(url)
+    except addresses.NotAnAddress:
+        raise click.UsageError(f"'{url}' isn't a web address.") from None
+    site = login.site_of(address.url)
+    path = output or login.saved_login(site)
+    if path.exists():
+        what = str(path) if output else f"a saved login for {site}"
+        if not _is_interactive():
+            raise click.UsageError(
+                f"There's already {what}. Delete it first, or choose another file with -o."
+            )
+        if not _ask_yes_no(f"There's already {what}. Replace it?", default=True):
+            return
+    _echo("Log in to the site in the browser window, then close the window. Ctrl+C cancels.")
+    try:
+        login.save_login(address.url, path)
+    except KeyboardInterrupt:
+        _echo("Cancelled. Nothing was saved.")
+        return
+    except BrowserNotInstalledError:
+        if _offer_chromium(_CHROMIUM_NEEDED):
+            _echo("Run login again to start it.")
+        else:
+            _echo(f"Chromium isn't installed. Type {_program()}setup first.", err=True)
+        return
+    except MagnacodaError as exc:
+        _echo(f"Error: {exc}", err=True)
+        return
+    if output:
+        _echo(
+            f"Saved to {output.resolve()}\n"
+            f"To scan as that login: {_program()}scan URL --storage-state {output}\n"
+            "The file holds your live login, so keep it private and delete it when you're done."
+        )
+    else:
+        _echo(
+            f"Saved your login for {site}. To scan as it: {_program()}scan {site} --login\n"
+            f"To delete it: {_program()}logout {site}"
+        )
+
+
+@main.command(name="logout")
+@click.argument("site", required=False)
+def logout_cmd(site: str | None) -> None:
+    """Delete a saved login (`all`: every one); with none given, list them to pick from. It can first open
+    the site with the login, so you can sign out there too."""
+    from magnacoda.browser import login
+
+    sites = login.saved_sites()
+    if not sites:
+        _echo(f"No saved logins. To save one, type {_program()}login URL.")
+        return
+    if site is None:
+        with teletype.listing():
+            _echo("Saved logins:")
+            for number, name in enumerate(sites, start=1):
+                _echo(f"  {number:>2}. {name}")
+        if not _is_interactive():
+            return
+        chosen = [sites[_pick_number("Type a number to delete that login", len(sites))]]
+    elif site.lower() == "all":
+        chosen = sites
+    else:
+        chosen = [login.site_of(site)]
+        if chosen[0] not in sites:
+            raise click.UsageError(f"No saved login for {chosen[0]}. Saved: {', '.join(sites)}.")
+    if len(chosen) == 1 and _is_interactive():
+        if _ask_yes_no(
+            f"Sign out on {chosen[0]} too?",
+            intro="Deleting the login doesn't end the session on the site. To end it, magnacoda can open "
+            "the site with your login: click its Log out, then close the window.",
+            default=False,
+        ):
+            try:
+                login.open_with_login(f"https://{chosen[0]}", login.saved_login(chosen[0]))
+            except KeyboardInterrupt:
+                pass
+            except (BrowserNotInstalledError, MagnacodaError) as exc:
+                _echo(f"Couldn't open the site: {exc}", err=True)
+    for name in chosen:
+        login.saved_login(name).unlink(missing_ok=True)
+    if len(chosen) == 1:
+        _echo(f"Deleted the saved login for {chosen[0]}.")
+    else:
+        _echo(f"Deleted all {len(chosen)} saved logins.")
+
+
 def _scan_to_recheck(folder: str | None) -> saved_reports.SavedScan | None:
     """The scan whose folder was given, else one picked from the list (only with a person there)."""
     given = saved_reports.scan_in(Path(folder).expanduser()) if folder else None
@@ -1450,7 +1553,13 @@ def _deleted(done: bool, what: str, where: Path) -> None:
 
 @main.command(name="uninstall")
 @click.option("-y", "--yes", is_flag=True, default=False, help="Uninstall without asking.")
-@click.option("--settings", "with_settings", is_flag=True, default=False, help="Delete settings and history.")
+@click.option(
+    "--settings",
+    "with_settings",
+    is_flag=True,
+    default=False,
+    help="Delete settings, history and saved logins.",
+)
 @click.option("--chromium", "with_chromium", is_flag=True, default=False, help="Delete Chromium.")
 @click.option("--scans", "with_scans", is_flag=True, default=False, help="Delete the saved scans.")
 @click.pass_context
@@ -1476,7 +1585,7 @@ def uninstall_cmd(
     if not yes:
         if settings.exists():
             with_settings = _ask_yes_no(
-                "Delete your settings and history too?",
+                "Delete your settings, history and saved logins too?",
                 intro=f"Your settings, scan history, favorites and any saved API key are in "
                 f"{short(settings)}.",
             )
@@ -1496,7 +1605,7 @@ def uninstall_cmd(
     links = shortcuts.existing()
     todo = [
         *(["Remove the shortcuts." if len(links) > 1 else "Remove the shortcut."] if links else []),
-        *(["Delete your settings and history."] if with_settings and settings.exists() else []),
+        *(["Delete your settings, history and saved logins."] if with_settings and settings.exists() else []),
         *(["Delete Chromium."] if with_chromium and chromium else []),
         *(
             [f"Delete {scans.count} saved scan{'s' if scans.count != 1 else ''}."]
@@ -1524,7 +1633,7 @@ def uninstall_cmd(
     if links:
         _remove_shortcuts()
     if with_settings and settings.exists():
-        _deleted(uninstaller.delete(settings), "your settings and history", settings)
+        _deleted(uninstaller.delete(settings), "your settings, history and saved logins", settings)
     if with_chromium and chromium:
         _deleted(uninstaller.delete_chromium(browsers), "Chromium", browsers)
     if with_scans and scans.count:
@@ -1975,6 +2084,7 @@ def _interactive(console: Console) -> bool:
 @click.option("--extra-http-header", "extra_http_headers", multiple=True, callback=_parse_kv_pairs)
 @click.option("--cookie", "cookies", multiple=True)
 @click.option("--storage-state", type=click.Path(exists=True, path_type=Path), default=None)
+@click.option("--login", "use_login", is_flag=True, default=False)
 @click.option("--ignore-https-errors", is_flag=True, default=False)
 @click.option("--wait-for-selector", default=None)
 @click.option("-y", "--yes", is_flag=True, default=False)
@@ -2015,6 +2125,7 @@ def scan_cmd(
     extra_http_headers: dict[str, str],
     cookies: tuple[str, ...],
     storage_state: Path | None,
+    use_login: bool,
     ignore_https_errors: bool,
     wait_for_selector: str | None,
     yes: bool,
@@ -2049,6 +2160,15 @@ def scan_cmd(
             raise click.BadParameter(f"expected NAME=VALUE, got {item!r}", param_hint="--cookie")
         name, value = item.split("=", 1)
         parsed_cookies.append({"name": name, "value": value, "url": url})
+    if use_login:
+        from magnacoda.browser import login
+
+        if storage_state:
+            raise click.UsageError("Use --login or --storage-state, not both.")
+        site = login.site_of(url)
+        storage_state = login.saved_login(site)
+        if not storage_state.exists():
+            raise click.UsageError(f"No saved login for {site}. To save one, type {_program()}login {site}.")
 
     config = ScanConfig(
         url=url,

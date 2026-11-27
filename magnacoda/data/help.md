@@ -90,7 +90,7 @@ To learn how to open a terminal on your computer, type `docs starting`.
 - `magnacoda scan URL [OPTIONS]`
   Scan a page.
 - `magnacoda COMMAND [ARGS]`
-  Run one command: scan, wizard, setup, shortcut, screenreader, errors, review, recheck, shell, news, update, uninstall, about, help, readme, docs or view.
+  Run one command: scan, wizard, setup, shortcut, screenreader, errors, review, recheck, login, logout, shell, news, update, uninstall, about, help, readme, docs or view.
 
 The commands and options sections list what's available.
 
@@ -133,6 +133,10 @@ Like an old terminal printer, the shell never erases anything. Each command's ou
   List your saved scans, newest first, so you can pick one by number and review it in your browser. To look in another folder, add its name; to read it in the help viewer instead of your browser, add `--no-browser` (it also opens there when there's no browser). The help viewer only shows it; to tick items, use your browser or a Markdown editor. For more, type `docs reviewing`.
 - `recheck [FOLDER]`
   Once you've fixed some problems, pick the scan, as with review, and *magnacoda* tests just those problems again, in a few seconds. Each fix it confirms is ticked in the checklist. To recheck one scan without choosing, give its folder. For more, type `docs reviewing`.
+- `login URL`
+  Open a browser window at a page that needs a login. Log in and close the window, and your login is saved for `scan URL --login`. For more, type `docs scan`.
+- `logout`, `logout SITE`, `logout all`
+  Delete a saved login. It can first open the site so you can sign out there too.
 - `news`, `news 2`
   Show available updates and the news about *magnacoda*, numbered, starting with what's new in a newer version or in this one, then earlier versions and the news by date. To read an item, type its number and press Enter, or add it to the command. When there's something new, your first shell of the day mentions it: a newer version every day until you install it, news on up to three days.
 - `update`
@@ -222,8 +226,10 @@ The address can be short; the url-rules section explains how.
 
 ### Pages behind a login
 
+- `--login`
+  Scan as your saved login for that site (made with `login`).
 - `--storage-state PATH`
-  Start from a saved Playwright login session.
+  Start from a login file of your own (`login -o FILE` makes one).
 - `--cookie NAME=VALUE`
   Set a cookie before loading the page. Repeat for several.
 - `--extra-http-header KEY=VALUE`
@@ -324,7 +330,7 @@ Anyone can build one. An add-on is a small Python package with one file of hooks
 Type `uninstall`. Nothing changes until you've answered its questions:
 
 - Uninstall *magnacoda*? Answer `y` to go on.
-- Delete your settings and history too? These are your preferences, scan history, favorites and any saved API key.
+- Delete your settings, history and saved logins too? These are your preferences, scan history, favorites, saved logins and any saved API key.
 - Delete Chromium too? Other programs that use Playwright may use it too.
 - Delete your saved scans too? Once deleted, they're gone.
 

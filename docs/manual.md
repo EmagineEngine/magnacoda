@@ -150,9 +150,14 @@ Colors are turned off by the standard `NO_COLOR` environment variable.
 
 #### Pages behind a login
 
-- **`--storage-state PATH`**: start from a saved Playwright login session (a storage-state JSON file).
+- **`--login`**: scan as your saved login for that site (see below).
+- **`--storage-state PATH`**: start from a login file of your own, such as one made with `login -o FILE`.
 - **`--cookie NAME=VALUE`**: set a cookie before loading the page. Repeat for several.
 - **`--extra-http-header KEY=VALUE`**: send an extra HTTP header with every request. Repeat for several.
+
+**Saving a login.** `login URL` opens a browser window at the page. Log in there and close the window, and the login is saved for that site in your settings folder; then `scan URL --login` uses it. Two-step codes work as usual, since you log in yourself, but passkeys saved in your everyday browser aren't available in that window. When the site ends the session, scans show its login page again; run `login` again then.
+
+`logout SITE` deletes a saved login (`logout all` deletes every one, and `logout` alone lists them). Deleting it doesn't end the session on the site, so `logout` offers to open the site with your login first, for you to sign out there. `login URL -o FILE` saves to a file of your own instead, for `--storage-state`; keep such a file private, since it holds your live login.
 
 Cookie and header values are never stored. With either one, *magnacoda* doesn't fall back to `http://`, so they never cross the network unencrypted.
 
@@ -169,12 +174,12 @@ These are rarely needed, so `help` lists them in a section of their own, but the
 
 - **`--wait SECONDS`**: give a slow page this much longer to load and to settle (both normally wait up to 30 seconds).
 - **`--color-scheme [light|dark|both]`**: by default (`both`) the page is scanned in light mode, then dark mode is checked in seconds. `light` or `dark` scans that one theme only, fully; see [Light and dark mode](#light-and-dark-mode).
-- **`--device TEXT`**: emulate one specific Playwright device by name, for example `iPhone 13`. Takes priority over `--screen`'s preset; can't be combined with `--screen both`.
+- **`--device TEXT`**: emulate one specific device by name, for example `iPhone 13`, from [Playwright's device list](https://playwright.dev/docs/emulation#devices). Takes priority over `--screen`'s preset; can't be combined with `--screen both`.
 - **`--viewport WIDTHxHEIGHT`**: the exact browser window size. Takes priority over the size of any device or `--screen` preset; can't be combined with `--screen both`. Desktop is 1280x720.
 - **`--user-agent TEXT`**: send this User-Agent string.
 - **`--browser [chromium|firefox|webkit]`**: which browser engine to use. Default: chromium. Where the CSS behind a problem is set is found only with Chromium.
 - **`--headful`**: show the browser window instead of running it hidden.
-- **`--include-best-practice`**: also check axe-core's best-practice rules, which aren't WCAG requirements.
+- **`--include-best-practice`**: also check axe-core's best-practice rules, which aren't WCAG requirements. They include empty headings, skipped heading levels, positive `tabindex`, missing or repeated landmarks, and content outside any landmark (`region`, which flags a lot).
 - **`--ai-model TEXT`**: which Claude model the AI tiers use. Default: claude-sonnet-5.
 - **`--ai-engine [auto|api|claude-code]`**: which account the AI tiers use: `api` (your Anthropic API key), `claude-code` (your Claude subscription, through Claude Code), or `auto` (the choice you made in setup). Your Claude plan is never used until you say yes. Default: auto. See [Two ways to run the AI tiers](#two-ways-to-run-the-ai-tiers-an-api-key-or-your-claude-subscription).
 - **`--scans-dir PATH`**: save this scan in PATH instead of your scans folder.
@@ -351,7 +356,7 @@ To scan one theme only, and fully, use `--color-scheme light` or `--color-scheme
 
 Night modes such as Night Light or Night Shift only tint the screen. Websites can't see them, so there's nothing to test.
 
-Sites that only switch themes with a button on the page (no `prefers-color-scheme` CSS) look the same to *magnacoda* in dark mode. If the button saves its choice to `localStorage`, capture a Playwright storage state with the dark theme selected and scan it with `--color-scheme dark --storage-state FILE`.
+Sites that only switch themes with a button on the page (no `prefers-color-scheme` CSS) look the same to *magnacoda* in dark mode. If the button saves its choice to `localStorage`, [save a login](#pages-behind-a-login) with the dark theme selected and scan with `--color-scheme dark --login`.
 
 ## How do I keep track?
 
@@ -575,12 +580,12 @@ These are paid or freemium platforms for organizations: monitoring whole sites, 
 
 ### Uninstalling
 
-Type `uninstall` (outside the shell, `magnacoda uninstall`). It asks first, and then whether to delete your settings and history, Chromium, and your saved scans too. Enter answers no, so you keep your files unless you say otherwise. It lists what it will do and asks once more, then removes the shortcuts, what you chose, and *magnacoda* itself. Other programs that use Playwright may use the same Chromium. On Windows, *magnacoda* itself is removed in a new window once it has stopped. In a script, `magnacoda uninstall --yes` removes *magnacoda* and its shortcuts without asking; add `--settings`, `--chromium` or `--scans` to delete those too.
+Type `uninstall` (outside the shell, `magnacoda uninstall`). It asks first, and then whether to delete your settings, history and saved logins, Chromium, and your saved scans too. Enter answers no, so you keep your files unless you say otherwise. It lists what it will do and asks once more, then removes the shortcuts, what you chose, and *magnacoda* itself. Other programs that use Playwright may use the same Chromium. On Windows, *magnacoda* itself is removed in a new window once it has stopped. In a script, `magnacoda uninstall --yes` removes *magnacoda* and its shortcuts without asking; add `--settings`, `--chromium` or `--scans` to delete those too.
 
 If *magnacoda* won't start, uninstall it by hand:
 
 1. Remove *magnacoda*: `uv tool uninstall magnacoda`, or `pipx uninstall magnacoda`. If you installed it with pip in a virtual environment, delete that environment's folder.
 2. Delete the shortcuts, if you made any: the *magnacoda* entry in your app menu (Start menu on Windows, Applications on macOS) and on your desktop.
-3. If you like, delete your settings and history: `~/.config/magnacoda` (on Windows, `%APPDATA%\magnacoda`).
+3. If you like, delete your settings, history and saved logins: `~/.config/magnacoda` (on Windows, `%APPDATA%\magnacoda`).
 4. If you like, delete Chromium: the folders that start with `chromium` in `~/.cache/ms-playwright` (on macOS, `~/Library/Caches/ms-playwright`; on Windows, `%LOCALAPPDATA%\ms-playwright`).
 5. If you like, delete your saved scans: `magnacoda-scans` in your Documents folder, or the folder you chose under `[scan]` in `preferences.ini`.
