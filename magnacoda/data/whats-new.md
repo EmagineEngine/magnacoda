@@ -13,6 +13,7 @@ HOW IT IS READ
 ## 0.1.11
 
 - `login` saves your login to a site, so `scan --login` can scan pages behind it. `logout` deletes it.
+- In the help viewer, `w` opens the section you're reading on magnacoda.dev.
 
 ## 0.1.10 - 2026-11-20
 

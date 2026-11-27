@@ -115,6 +115,9 @@ class PagerState:
     doc_top: int = 0  # first row of the Open list showing, when it is too tall
     opening_doc: Opening | None = None  # what Enter in the Open list asks the caller to show
     front_page: bool = False  # see use_front_page
+    web_pages: Mapping[str, str] = field(default_factory=dict)  # section name: its address on the web (w)
+    asking_web: str = ""  # w asked whether to open this address; the hint row shows the question
+    web_site: str = "the web"  # where web_pages are, as the question names it ("the magnacoda website")
     _links: tuple[object, list[Link]] | None = field(default=None, repr=False)
     _matches: tuple[object, list[tuple[int, tuple[tuple[int, int, int], ...]]]] | None = field(
         default=None, repr=False
@@ -919,6 +922,9 @@ class PagerState:
         return Action.REDRAW if had_notice and action is Action.NOTHING else action
 
     def _handle(self, key: str) -> Action:
+        if self.asking_web:
+            self.opening, self.asking_web = self.asking_web, ""
+            return Action.OPEN_LINK if key in ("y", "Y") else Action.REDRAW  # Enter cancels, as elsewhere
         if self.color_list:
             return self._handle_color_list(_PAGE_KEYS.get(key, key))
         if self.doc_list:
@@ -955,6 +961,8 @@ class PagerState:
         if key == "/":
             self.finding = True
             return Action.REDRAW
+        if key == "w":
+            return self._ask_web()
         if key == "o":
             if not self.documents:
                 return Action.NOTHING
@@ -994,6 +1002,14 @@ class PagerState:
         if key == "resize":
             return Action.REDRAW
         return Action.NOTHING
+
+    def _ask_web(self) -> Action:
+        if not self.web_pages:
+            return Action.NOTHING
+        self.asking_web = self.web_pages.get(self.sections[self.index][0], "")
+        if not self.asking_web:
+            self.notice = "This section isn't on the web."
+        return Action.REDRAW
 
     def status_rows(self, width: int) -> list[str]:
         """The key hints: each row is the longest of its wordings that fits `width`."""
@@ -1067,6 +1083,14 @@ class PagerState:
             ]
         if self.searching:
             return [self._find_row(width), self._search_keys(width)]
+        if self.asking_web:
+            question = f"Read on {self.web_site}?"
+            return [
+                _fit(
+                    width, f"{question} Yes: y | No: any other key", f"{question} y yes", "y: read on the web"
+                ),
+                *self._page_rows(width)[1:],  # the same rows as before, so nothing moves
+            ]
         if self.notice:
             return [_fit(width, self.notice), *self._page_rows(width)[1:]]
         if self.arrived:
@@ -1208,6 +1232,22 @@ class PagerState:
         short = f"← back | → {step.lower()} | Esc quit"
         tiny = f"→ {step.lower()}  Esc quit"
         long_c, short_c = (" | Colors: c", " | c colors") if self.colors else ("", "")
+        web = name in self.web_pages
+        if web:  # w takes c's place in the short hints: colors are picked once, w brings people to the site
+            long_c, short_c = " | Web: w" + long_c, " | w web"
+        # The last resort before keys drop out: the keys alone, for a very small window.
+        letters = " ".join(
+            key
+            for key, shown in (
+                ("g", bool(g) or not self.single),
+                ("o", bool(self.documents)),
+                ("/", True),
+                ("w", web),
+                ("c", bool(self.colors)),
+            )
+            if shown
+        )
+        letters += " ← → Esc"
         where = f"Section {self.index + 1} of {len(self.sections)}: {name}"
         brief = f"{self.index + 1}/{len(self.sections)}"
         opens = []  # with an Open list, its hint stays while it can
@@ -1223,6 +1263,7 @@ class PagerState:
                 f"{brief} {name} | g go | o open | / find{short_c} | {short}",
                 f"{brief} {name} | g go | o open{short_c} | {short}",  # find goes first, then the name
                 f"{brief} | g go | o open{short_c} | {short}",
+                f"{brief} {letters}",
                 f"{brief} | g go | o open | {short}",
             ]
         if self.single:
@@ -1233,6 +1274,7 @@ class PagerState:
                 f"{name}{short_g} | / find{short_c} | {short}",
                 f"{name}{g} | {keys}{long_c}",
                 f"{name}{short_g} | {short}{short_c}",
+                letters,
                 f"{name}{g} | {keys}",
                 *([f"{short_g[3:]} | {short}"] if g else []),
                 keys,
@@ -1250,6 +1292,7 @@ class PagerState:
                 f"{brief} {name} | Go: g{long_c} | {keys}",
                 f"{brief} {name} | g go{short_c} | {short}",
                 f"{brief} | g go{short_c} | {short}",  # the colors hint goes only after this
+                f"{brief} {letters}",  # then every key as its letter, before any drops out
                 f"{where} | Go: g | {keys}",
                 f"{brief} {name} | Go: g | {keys}",
                 f"{brief} {name} | g go | {short}",
@@ -2475,6 +2518,8 @@ def page_sections(
     own_code: Callable[[Pair | None], tuple[str, str]] = lambda own: ("", ""),
     front_page: bool = False,
     shown: Callable[[int], None] | None = None,
+    web_pages: Mapping[str, str] | None = None,
+    web_site: str = "the web",
 ) -> Outcome:
     """Page through (name, text) sections and restore the screen afterwards.
 
@@ -2494,6 +2539,8 @@ def page_sections(
     shows it (the pager then leaves, returning GO, and the caller shows it) or a line saying why not,
     shown in the list. `remember` is told the section and line the pager was left on, and `shown` each
     section the first time it shows.
+    `web_pages` gives sections' addresses on the web, on `web_site`: w asks, then opens the one for the
+    page showing.
     `start_section` is the index of the section to open on (and then the section list doesn't open),
     `start_line` the line in it, or `start_heading` a heading in it.
     `outline` lays the section list out as the document's own outline (see markdown.Document.outline).
@@ -2532,6 +2579,7 @@ def page_sections(
     ]
     if front_page:
         state.use_front_page()
+    state.web_pages, state.web_site = dict(web_pages or {}), web_site
     state.color = next((n for n, choice in enumerate(colors) if choice[0] == color), 0)
     state.documents, state.typed_files = list(documents), typed_files
     state.document = index_of(state.documents, document)

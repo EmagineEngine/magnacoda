@@ -28,4 +28,5 @@ HOW IT IS READ
 - `help` has an advanced section, with options for unusual pages: waiting longer, one theme only, an exact screen size.
 - Don't want to be asked for options when you scan with only an address? Set `confirm = off` under [scan] in preferences.ini.
 - In help, press c to read it in other colors, like an old monitor's, or dark on light like print.
+- In help, the README or the manual, press w to read the section you're on on the magnacoda website.
 - Don't want these tips? Set `tips = off` under [display] in preferences.ini.

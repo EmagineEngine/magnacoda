@@ -131,9 +131,9 @@ def test_o_does_nothing_without_documents_or_while_searching(tmp_path):
 
 @pytest.mark.parametrize(
     "width,shown,left_out",
-    [(120, "Open: o | Find: /", ""), (60, "1/2 one | g go | o open", "/ find"), (40, "g go", "o open")],
+    [(120, "Open: o | Find: /", ""), (60, "1/2 one | g go | o open", "/ find"), (40, "1/2 g o /", "o open")],
 )
-def test_the_page_says_o_opens_documents_down_to_narrow_windows(tmp_path, width, shown, left_out):
+def test_o_shows_down_to_narrow_windows_then_as_a_letter(tmp_path, width, shown, left_out):
     hints = _state(tmp_path).render(width)[-1]
     assert shown in hints and (not left_out or left_out not in hints)
 

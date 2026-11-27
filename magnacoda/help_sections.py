@@ -169,6 +169,8 @@ def show_pages(
             start_line=start_line,
             start_heading=start_heading,
             shown=shown,
+            web_pages=web_pages(document, sections, options.first_section),
+            web_site="the magnacoda website",
         )
     if outcome is Outcome.GO:
         opening = asked[-1]
@@ -186,6 +188,31 @@ def show_pages(
     after_pager = state.get("after_pager")
     if callable(after_pager):
         after_pager()
+
+
+SITE = "https://magnacoda.dev"
+# Where the site shows each document, one page per section, named as site_page() names them.
+_ON_THE_WEB = {"help.md": "/help", "README.md": "/readme", "manual.md": "/manual", "add-ons.md": "/add-ons"}
+
+
+def web_pages(document: Path | None, sections: Sequence[tuple[str, str]], first: str) -> dict[str, str]:
+    """{section name: its page on magnacoda.dev} for magnacoda's own documents (w in the viewer); none for
+    other files or add-ons' help. `first` names a document's opening section, shown at the document's
+    own address."""
+    base = next((b for name, b in _ON_THE_WEB.items() if document and documents.locate(name) == document), "")
+    if not base:
+        return {}
+    return {
+        name: SITE + base + ("" if name == first else "/" + site_page(name))
+        for name, _ in sections
+        if not name.endswith(ADDON_MARK)
+    }
+
+
+def site_page(name: str) -> str:
+    """A section's page name on the site: emphasis and code marks dropped, lower case, other punctuation
+    to hyphens (as the site's build names them)."""
+    return "-".join(re.sub(r"[^\w\s]", " ", re.sub(r"[*_`]", "", name).lower()).split())
 
 
 # Kept in the root context while one document opens another from the Open list.

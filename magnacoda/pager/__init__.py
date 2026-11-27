@@ -19,7 +19,7 @@ from __future__ import annotations
 import dataclasses
 import shutil
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +71,8 @@ def show(
     start_line: int = 0,
     start_heading: str = "",
     shown: Callable[[int], None] | None = None,
+    web_pages: Mapping[str, str] | None = None,
+    web_site: str = "the web",
 ) -> Outcome | None:
     """Page the sections, or print them all where paging is off or impossible (like man into a pipe).
 
@@ -85,6 +87,8 @@ def show(
     is the file showing. With `open_document` the program shows what is chosen (see page_sections);
     without it, the pager reads and shows it here, and goes back to where it was left. `shown` is
     told each section's index the first time it shows (in these sections, not another document).
+    `web_pages` gives sections' addresses on the web, which w offers to open in the browser; `web_site`
+    names where they are ("the magnacoda website").
     """
     options = options or PagerOptions()
     if documents is None:
@@ -120,6 +124,8 @@ def show(
         start_line,
         start_heading,
         shown,
+        web_pages,
+        web_site,
     )
 
 
@@ -221,6 +227,8 @@ def _page(
     start_line: int,
     start_heading: str,
     shown: Callable[[int], None] | None = None,
+    web_pages: Mapping[str, str] | None = None,
+    web_site: str = "the web",
 ) -> Outcome | None:
     # An opening section of a line or two (a license's "Abbreviation") looks like something is
     # missing, so such a document starts on its section list.
@@ -285,6 +293,8 @@ def _page(
         save_color=save_color,
         front_page=options.front_page,
         shown=shown,
+        web_pages=web_pages,
+        web_site=web_site,
     )
 
 
