@@ -14,6 +14,7 @@ HOW IT IS READ
 
 - `login` saves your login to a site, so `scan --login` can scan pages behind it. `logout` deletes it.
 - In the help viewer, `w` opens the section you're reading on magnacoda.dev.
+- `search manual WORDS` opens the manual at the first place that has the words, and `help login` opens at that command.
 
 ## 0.1.10 - 2026-11-20
 

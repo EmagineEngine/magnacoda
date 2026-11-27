@@ -17,8 +17,10 @@ Every kind of document is laid out here (formats.py): Markdown, a command refere
 from __future__ import annotations
 
 import dataclasses
+import re
 import shutil
 import sys
+import textwrap
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -41,6 +43,7 @@ screen.windows_palette = winpalette.configured
 
 __all__ = [
     "Entry",
+    "found_in",
     "Format",
     "Opening",
     "Outcome",
@@ -73,6 +76,7 @@ def show(
     shown: Callable[[int], None] | None = None,
     web_pages: Mapping[str, str] | None = None,
     web_site: str = "the web",
+    start_search: str = "",
 ) -> Outcome | None:
     """Page the sections, or print them all where paging is off or impossible (like man into a pipe).
 
@@ -88,7 +92,8 @@ def show(
     without it, the pager reads and shows it here, and goes back to where it was left. `shown` is
     told each section's index the first time it shows (in these sections, not another document).
     `web_pages` gives sections' addresses on the web, which w offers to open in the browser; `web_site`
-    names where they are ("the magnacoda website").
+    names where they are ("the magnacoda website"). `start_search` opens on the first place that has it, as
+    / finds it; where everything is printed, only those places are, under their sections' names.
     """
     options = options or PagerOptions()
     if documents is None:
@@ -126,6 +131,7 @@ def show(
         shown,
         web_pages,
         web_site,
+        start_search,
     )
 
 
@@ -229,6 +235,7 @@ def _page(
     shown: Callable[[int], None] | None = None,
     web_pages: Mapping[str, str] | None = None,
     web_site: str = "the web",
+    start_search: str = "",
 ) -> Outcome | None:
     # An opening section of a line or two (a license's "Abbreviation") looks like something is
     # missing, so such a document starts on its section list.
@@ -237,6 +244,9 @@ def _page(
         sections = with_title(title, sections)
     if not (options.paging and pager_available(off_switch=options.off_switch_env)):
         width = shutil.get_terminal_size((80, 24)).columns - 1
+        if start_search:
+            print(_found_text(found_in(sections, start_search, format), width), file=out or sys.stdout)
+            return None
         printed = sections if start_at is None else sections[start_at : start_at + 1]
         if format.emphasis:
             printed = [(name, emphasis.plain(body)) for name, body in printed]
@@ -295,7 +305,39 @@ def _page(
         shown=shown,
         web_pages=web_pages,
         web_site=web_site,
+        start_search=start_search,
     )
+
+
+def found_in(sections: Sequence[tuple[str, str]], term: str, format: Format = TEXT) -> list[tuple[str, str]]:
+    """Each paragraph or list item that has `term` (as / finds it: any case, spaces matching a line
+    break), as (section name, its text), in order."""
+    words = term.split()
+    if not words:
+        return []
+    pattern = re.compile(r"\s+".join(map(re.escape, words)), re.IGNORECASE)
+    found = []
+    for name, body in sections:
+        text = emphasis.plain(body) if format.emphasis else body
+        for line in format.render(text, _ONE_LINE):
+            plain = " ".join(_CODES.sub("", line).split())
+            if pattern.search(plain):
+                found.append((name, plain))
+    return found
+
+
+_ONE_LINE = 100_000  # wide enough that a paragraph is one line
+_CODES = re.compile(r"\x1b\[[0-9;]*m|\x1b\]8;[^\x07\x1b]*(?:\x07|\x1b\\)")
+
+
+def _found_text(found: list[tuple[str, str]], width: int) -> str:
+    """The places, under the name of each section they are in, for printing where there is no pager."""
+    blocks: list[list[str]] = []
+    for name, text in found:
+        if not blocks or blocks[-1][0] != name:
+            blocks.append([name])
+        blocks[-1].append(textwrap.fill(text, max(width, 20), initial_indent="  ", subsequent_indent="  "))
+    return "\n\n".join("\n".join(block) for block in blocks)
 
 
 _SHORT_OPENING = 160  # characters, about two lines

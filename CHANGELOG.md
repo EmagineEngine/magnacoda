@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file.
 
 - `login` saves your login to a site, so `scan --login` can scan pages behind it. `logout` deletes it.
 - In the help viewer, `w` opens the section you're reading on magnacoda.dev.
+- `search DOC WORDS` opens a document at the first place that has the words; `help COMMAND` opens at that command.
 
 ## [0.1.10] - 2026-11-20
 

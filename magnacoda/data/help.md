@@ -90,7 +90,7 @@ To learn how to open a terminal on your computer, type `docs starting`.
 - `magnacoda scan URL [OPTIONS]`
   Scan a page.
 - `magnacoda COMMAND [ARGS]`
-  Run one command: scan, wizard, setup, shortcut, screenreader, errors, review, recheck, login, logout, shell, news, update, uninstall, about, help, readme, docs or view.
+  Run one command: scan, wizard, setup, shortcut, screenreader, errors, review, recheck, login, logout, shell, news, update, uninstall, about, help, readme, docs, search or view.
 
 The commands and options sections list what's available.
 
@@ -146,13 +146,15 @@ Like an old terminal printer, the shell never erases anything. Each command's ou
 - `about`
   Show the author, copyright, website, repository, version and license, and where to report problems.
 - `help`, `help NAME`
-  Browse all of the help, one screen at a time. You can type `help scan`, and it will open at the scan section. The keys are shown at the bottom of the screen; for more, type `readme help`.
+  Browse all of the help, one screen at a time. You can type `help scan`, and it will open at the scan section; `help login` opens at that command. The keys are shown at the bottom of the screen; for more, type `readme help`.
 - `readme`, `readme NAME`
   Read the README, which gets you started, in this same viewer. You can type `readme quick start`, and it will open at that section.
 - `docs`, `docs NAME`
   Read the manual, which covers everything, in this same viewer. You can type `docs scan`, and it will open at the scan options; `manual` works too. Both are the copies that came with your version, so they work offline.
 - `view FILE`, `view FILE NAME`
   Read any Markdown or text file in the help viewer, such as a scan's `checklist.md`. Add a section's name to open it there. The documents that come with *magnacoda*, such as `CONTRIBUTING.md`, open from any folder.
+- `search DOC WORDS`, `search WORDS`
+  Open a document at the first place that has the words, such as `search manual playwright`; `n` and `p` go through the rest. Without a document's name, it lists them to pick one.
 
 ### Only inside the shell:
 

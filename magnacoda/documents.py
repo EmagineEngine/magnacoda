@@ -48,6 +48,12 @@ def entries() -> list[Entry]:
     return (read_list(listed, locate) if listed else []) + addon_licenses()
 
 
+def entry_for(name: str) -> Entry | None:
+    """The Open list's entry for data/`name` (help.md), if it is there."""
+    path = locate(name)
+    return next((entry for entry in entries() if path is not None and entry.path == path), None)
+
+
 def addon_licenses() -> list[Entry]:
     """Each installed add-on package's license files, as its package metadata lists them."""
     found, seen = [], set()

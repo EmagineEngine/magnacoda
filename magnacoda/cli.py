@@ -83,7 +83,17 @@ from magnacoda.exceptions import (
 )
 from magnacoda.findings import merge
 from magnacoda.findings.models import SEVERITY_RANK, ScanReport, WcagLevel
-from magnacoda.help_sections import pager_options, show_file, show_help, show_pages
+from magnacoda.help_sections import (
+    NoSuchSection,
+    document_named,
+    natural_name,
+    pager_options,
+    search_document,
+    show_file,
+    show_help,
+    show_pages,
+    typed_name,
+)
 from magnacoda.orchestrator import run_dark_pass, run_scan
 from magnacoda.pager import browser as user_browser  # the person's own browser, not the scanning one
 from magnacoda.pager import formats, links, markdown
@@ -559,7 +569,49 @@ def help_cmd(ctx: click.Context, words: tuple[str, ...]) -> None:
     if [word.lower() for word in words] == ["docs"]:
         ctx.invoke(docs_cmd)
         return
-    show_help(ctx, " ".join(words) or None)
+    with _offer_search(ctx, "help.md"):
+        show_help(ctx, " ".join(words) or None)
+
+
+@contextlib.contextmanager
+def _offer_search(ctx: click.Context, packaged: str) -> Iterator[None]:
+    """When `help NAME`, `docs NAME` or `readme NAME` names no section, someone at the keyboard is
+    offered a search for it instead."""
+    try:
+        yield
+    except NoSuchSection as exc:
+        entry = documents.entry_for(packaged)
+        if entry is None or not _is_interactive():
+            raise
+        if not _ask_yes_no(f"{exc.no_section} Search {natural_name(entry)} for it instead?", default=True):
+            raise click.ClickException(f"Its sections: {exc.listed}.") from None
+        search_document(ctx, entry, exc.wanted)
+
+
+@main.command(name="search")
+@click.argument("words", nargs=-1)
+@click.pass_context
+def search_cmd(ctx: click.Context, words: tuple[str, ...]) -> None:
+    """Open a document at the first place that has WORDS (n and p go through the others). With no
+    document's name first, list the documents to pick one."""
+    entry = document_named(words[0]) if words else None
+    named, wanted = (words[0], " ".join(words[1:])) if entry else ("help", " ".join(words))
+    if not wanted:
+        raise click.UsageError(f"Type what to look for, for example: {_program()}search {named} WORDS")
+    if entry is None:
+        entries = documents.entries()
+        with teletype.listing():
+            _echo(f"Search which document for '{wanted}'?")
+            for number, listed in enumerate(entries, start=1):
+                name = typed_name(listed)
+                also = f" ({name})" if name and name != listed.title.lower() else ""
+                _echo(f"  {number:>2}. {listed.title}{also}")
+        if not _is_interactive():
+            _echo(f"To search one, type {_program()}search NAME {wanted}")
+            return
+        entry = entries[_pick_number("Type a number to search that document", len(entries))]
+    if not search_document(ctx, entry, wanted):
+        ctx.exit(1)
 
 
 @main.command(name="view")
@@ -910,7 +962,8 @@ def readme_cmd(ctx: click.Context, words: tuple[str, ...] = ()) -> None:
         ctx.invoke(view_cmd, file=words[0], section=words[1:])
         return
     missing = f"no README. You can read it at {readme.REPOSITORY}"
-    _show_document(ctx, readme.readme_text(), "README", missing, words, "README.md")
+    with _offer_search(ctx, "README.md"):
+        _show_document(ctx, readme.readme_text(), "README", missing, words, "README.md")
 
 
 @main.command(name="docs")
@@ -920,7 +973,8 @@ def docs_cmd(ctx: click.Context, words: tuple[str, ...] = ()) -> None:
     """Read the manual, one section at a time, in the same pager as help, or from the section named
     after it."""
     missing = f"no manual. You can read it at {readme.REPOSITORY}/blob/main/docs/manual.md"
-    _show_document(ctx, readme.manual_text(), "Manual", missing, words, "manual.md")
+    with _offer_search(ctx, "manual.md"):
+        _show_document(ctx, readme.manual_text(), "Manual", missing, words, "manual.md")
 
 
 @main.command(name="manual", hidden=True)

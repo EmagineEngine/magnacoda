@@ -100,6 +100,8 @@ If something happens that *magnacoda* didn't expect, you see one short message a
 
 `help`, `readme`, `docs` and `view FILE` all open in the help viewer, with its keys on the bottom rows; the README's [Help](../README.md#help) section lists the rest. Colors are turned off by the standard `NO_COLOR` environment variable.
 
+`search DOC WORDS`, such as `search manual playwright`, opens a document at the first place that has the words, and `n` and `p` go through the rest. DOC is `help`, `docs`, `readme` or another name the `o` list takes. When `help`, `docs` or `readme` finds no section by the name you typed, it offers to search for it instead. Where paging is off, `search` prints the matching lines under their sections' names.
+
 <!-- cli -->To open a page this one mentions, such as `docs starting`, press `o`, type it and press `Enter`. For other commands, first press `q` or `Esc` to close the help viewer.<!-- /cli -->
 
 **Your own colors.** Add themes to `pager-colors.ini`, in the same folder as `preferences.ini`, and they appear under `c` after the built-in ones:

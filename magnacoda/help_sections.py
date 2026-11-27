@@ -10,11 +10,14 @@ import click
 
 from magnacoda import documents, margin, plugins, preferences, readme, viewer
 from magnacoda.pager import (
+    Entry,
     Format,
     Opening,
     Outcome,
     PagerOptions,
     find_place,
+    formats,
+    found_in,
     markdown,
     reference,
     resolve,
@@ -23,6 +26,7 @@ from magnacoda.pager import (
 )
 from magnacoda.pager.formats import REFERENCE
 from magnacoda.pager.options import Start
+from magnacoda.pager.screen import section_matches
 
 
 def help_file_text() -> str:
@@ -117,19 +121,21 @@ def show_pages(
     document: Path | None = None,
     start_at: int | None = None,
     shown: Callable[[int], None] | None = None,
+    start_heading: str = "",
+    start_search: str = "",
 ) -> None:
     """Page the sections in a terminal, or print them all where there's no pager (like man into a pipe).
 
     `title` is a document's own title (see PagerOptions.document_title). `section` names the section
     to open on (`help scan`); one that matches none, or several, is an error with what it could be.
     `document` is the file shown, for the Open list (o), which opens another document from here.
-    `start_at` opens on a section by index instead, and `shown` is told each section the first time
-    it shows (or is printed).
+    `start_at` opens on a section by index instead (at `start_heading`, a line of it), and `shown` is
+    told each section the first time it shows (or is printed). `start_search` opens on the first place
+    that has it, as / finds it, or prints only those places where there's no pager.
     The pager leaves the screen as it found it. When the window changed size while paging (the screen
     underneath then reflows, and may look broken) and `refresh_after_resize` is on, an "after_pager"
     callable in the shell's ctx.obj runs, to feed a fresh page.
     """
-    start_heading = ""
     if section is not None:
         start_at, start_heading = _place([name for name, _ in sections], outline, section, options)
     preferences.ensure_file()
@@ -171,6 +177,7 @@ def show_pages(
             shown=shown,
             web_pages=web_pages(document, sections, options.first_section),
             web_site="the magnacoda website",
+            start_search=start_search,
         )
     if outcome is Outcome.GO:
         opening = asked[-1]
@@ -304,16 +311,112 @@ def _place(
         )
     headings = [label for _, label, _, heading in outline if heading]
     listed = names if len(names) > 1 or not headings else headings  # one page: its headings
-    raise click.ClickException(f"{what} has no section named '{wanted}'. Its sections: {', '.join(listed)}.")
+    raise NoSuchSection(what, wanted, listed)
+
+
+class NoSuchSection(click.ClickException):
+    """`help NAME`, `docs NAME` and the like named no section of `what` (Help, Manual): `wanted` was typed."""
+
+    def __init__(self, what: str, wanted: str, listed: Sequence[str]) -> None:
+        self.what, self.wanted, self.listed = what, wanted, ", ".join(listed)
+        super().__init__(f"{self.no_section} Its sections: {self.listed}.")
+
+    @property
+    def no_section(self) -> str:
+        return f"{self.what} has no section named '{self.wanted}'."
 
 
 def show_help(ctx: click.Context, section: str | None = None) -> None:
-    """Entry point for `help` and `--help`: all sections, starting at the overview (or at `section`)."""
+    """Entry point for `help` and `--help`: all sections, starting at the overview (or at `section`).
+    A command's name that names no section (`help login`) opens the commands section at its entry."""
     names, bodies = load_help()
+    start_at, heading = None, ""
+    if section is not None and not section_matches(names, section) and "commands" in bodies:
+        heading = command_entries(bodies["commands"]).get(section.strip().lower(), "")
+        if heading:
+            start_at, section = names.index("commands"), None
     show_pages(
         ctx,
         [(n, bodies[n]) for n in names],
         pager_options("Help"),
         section=section,
         document=documents.locate("help.md"),
+        start_at=start_at,
+        start_heading=heading,
     )
+
+
+def command_entries(commands: str) -> dict[str, str]:
+    """{command: its entry's first line as the viewer shows it} from help's commands section, for each
+    command an entry names (`- `clear`, `cls`` names clear and cls; `exit / quit / q` all three)."""
+    entries: dict[str, str] = {}
+    for line in commands.splitlines():
+        if not line.startswith("- `"):
+            continue
+        shown = line[2:].replace("`", "").strip()
+        for token in re.findall(r"`([^`]+)`", line):
+            for part in token.split("/"):
+                if part.split():
+                    entries.setdefault(part.split()[0].lower(), shown)
+    return entries
+
+
+# What search can look in: the Open list's documents, by their title or another name, as one word.
+_NATURAL = {"help.md": "the help", "manual.md": "the manual", "README.md": "the README"}
+
+
+def _key(name: str) -> str:
+    return re.sub(r"[\W_]", "", name.lower())
+
+
+def document_named(word: str) -> Entry | None:
+    """The Open list's document `word` names exactly, by its title or another name (`docs`: the manual)."""
+    key = _key(word)
+    return next(
+        (entry for entry in documents.entries() if key in {_key(entry.title), *map(_key, entry.names)}),
+        None,
+    )
+
+
+def natural_name(entry: Entry) -> str:
+    """How a sentence names the document: "the manual", or its title."""
+    return next(
+        (name for file, name in _NATURAL.items() if documents.locate(file) == entry.path), entry.title
+    )
+
+
+def typed_name(entry: Entry) -> str:
+    """The name to type for it: its title if that is one word, else its first other name."""
+    return entry.title.lower() if len(entry.title.split()) == 1 or not entry.names else entry.names[0]
+
+
+def search_document(ctx: click.Context, entry: Entry, words: str) -> bool:
+    """Open `entry` at the first place that has `words`, as / finds it; False, saying so, if none does."""
+    command = documents.command_for(entry.path)
+    outline: Sequence[tuple[int, str, str, str]] = ()
+    title = None
+    if command == "help":
+        names, bodies = load_help()
+        sections, options, format = [(n, bodies[n]) for n in names], pager_options("Help"), REFERENCE
+    elif command is not None:
+        options = pager_options(entry.title, document_title="drop")
+        text = readme.readme_text() if command == "readme" else readme.manual_text()
+        document = markdown.parse(text or entry.path.read_text(encoding="utf-8"), options)
+        sections, format, title, outline = (
+            document.sections,
+            formats.MARKDOWN,
+            document.title,
+            document.outline,
+        )
+    else:
+        options = pager_options(entry.title, document_title="first_page")
+        shown = viewer.load(str(entry.path), options)
+        sections, format, title, outline = shown.sections, shown.format, shown.title, shown.outline
+    if not found_in(sections, words, format):
+        click.echo(f"No '{words}' in {natural_name(entry)}.")
+        return False
+    show_pages(
+        ctx, sections, options, format=format, title=title, outline=outline, document=entry.path,
+        start_search=words,
+    )  # fmt: skip
+    return True

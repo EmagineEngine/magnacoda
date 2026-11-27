@@ -353,6 +353,17 @@ class PagerState:
             self.top = min(max(first - 2, 0), self.max_top)
         return Action.REDRAW
 
+    def start_search(self, term: str) -> bool:
+        """Search for `term` as / does, from the page showing on, landing on the first match; False if
+        it isn't in the document."""
+        term = " ".join(term.split())
+        if not term or not self._found(term):
+            return False
+        self.search, self.match = term, None
+        self._next_match(1)
+        self.search_note = ""
+        return True
+
     def _leave_search(self) -> None:
         self.finding, self.typed, self.search, self.match = False, "", "", None
 
@@ -2520,6 +2531,7 @@ def page_sections(
     shown: Callable[[int], None] | None = None,
     web_pages: Mapping[str, str] | None = None,
     web_site: str = "the web",
+    start_search: str = "",
 ) -> Outcome:
     """Page through (name, text) sections and restore the screen afterwards.
 
@@ -2541,6 +2553,7 @@ def page_sections(
     section the first time it shows.
     `web_pages` gives sections' addresses on the web, on `web_site`: w asks, then opens the one for the
     page showing.
+    `start_search` runs a search as / does, from the place it opens on, and shows the first match.
     `start_section` is the index of the section to open on (and then the section list doesn't open),
     `start_line` the line in it, or `start_heading` a heading in it.
     `outline` lays the section list out as the document's own outline (see markdown.Document.outline).
@@ -2683,6 +2696,8 @@ def page_sections(
         state.top = min(start_line, state.max_top)
     elif start_heading:
         state.top = min(state._heading_line(start_heading), state.max_top)
+    elif start_search:
+        state.start_search(start_search)
     elif start_section <= 0 and open_list and not state.single:
         arrived, state.arrived = state.arrived, ""
         state.handle("g")
