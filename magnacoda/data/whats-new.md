@@ -10,6 +10,10 @@ HOW IT IS READ
   * Keep each entry to one short sentence, two at most. Leave the details to the manual and help.
 -->
 
+## 0.1.11
+
+- `login` saves your login to a site, so `scan --login` can scan pages behind it. `logout` deletes it.
+
 ## 0.1.10 - 2026-11-20
 
 - The review page opens with Findings and the checklist closed, and says what each part holds, so the checklist is easy to find.

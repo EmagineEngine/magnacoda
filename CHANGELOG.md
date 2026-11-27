@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.1.11]
+
+### Added
+
+- `login` saves your login to a site, so `scan --login` can scan pages behind it. `logout` deletes it.
+
 ## [0.1.10] - 2026-11-20
 
 ### Changed
