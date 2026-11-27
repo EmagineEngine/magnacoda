@@ -455,3 +455,9 @@ def test_enter_alone_says_nothing_happens_every_third_time():
     assert output.count("Nothing happens.") == 2  # after the third and the sixth
     assert "Obvious paths" not in output
     assert CliRunner().invoke(main, ["shell"], input="\n\nexit\n").output.count("Nothing happens.") == 0
+
+
+def test_question_mark_at_the_prompt_whispers_menu_and_odd_words_get_no_scan_offer():
+    output = CliRunner().invoke(main, ["shell"], input="?\n#!\nexit\n").output
+    assert "A voice whispers: menu" in output and "Commands:" not in output
+    assert "#! isn't a magnacoda command" in output and "scan #!" not in output

@@ -166,8 +166,8 @@ def _automatic_hints(takes: str, enter: str) -> str:
     return "\n".join(line for line in (takes, f"{enter}." if enter else "", "q or Ctrl+C cancels.") if line)
 
 
-def _prompt_with_hints(hints: Callable[[], str], err: bool, **prompt: Any) -> Any:
-    """click.prompt, again after hints (a blank line above and below) each time ? is typed."""
+def _prompt_with_hints(hints: Callable[[], str], err: bool, again: str | None = None, **prompt: Any) -> Any:
+    """click.prompt, again after hints (a blank line above and below, then `again`) each time ? is typed."""
     while True:
         try:
             return click.prompt(err=err, **prompt)
@@ -175,6 +175,7 @@ def _prompt_with_hints(hints: Callable[[], str], err: bool, **prompt: Any) -> An
             click.echo(err=err)
             click.echo(wrap_for_stream(hints(), sys.stderr if err else sys.stdout), err=err)
             click.echo(err=err)
+            _intro(again, err)
 
 
 def ask(
@@ -184,10 +185,12 @@ def ask(
     err: bool = False,
     hint: str = "",
     hints: Callable[[], str] | None = None,
+    keep_intro: bool = False,
     **kwargs: Any,
 ) -> Any:
     """click.prompt with the standard spacing; `intro` (wrapped to the terminal) is shown just above.
-    q cancels, as Ctrl+C does; ? prints `hint` and the automatic hints, or `hints()` instead of both."""
+    q cancels, as Ctrl+C does; ? prints `hint` and the automatic hints, or `hints()` instead of both,
+    and with `keep_intro` the intro again, just above the question."""
     _space_above()
     _intro(intro, err)
     given = kwargs.pop("value_proc", None) or convert_type(kwargs.get("type"), kwargs.get("default"))
@@ -204,6 +207,7 @@ def ask(
     answer = _prompt_with_hints(
         hints or automatic,
         err,
+        again=intro if keep_intro else None,
         text=shown,
         value_proc=value_proc,
         prompt_suffix=_suffix(),

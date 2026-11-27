@@ -13,21 +13,21 @@ from tests.cli.test_screen import _fake_run
 DEFAULTS = "The defaults: WCAG 2.2 AA, a desktop screen, light and dark mode, no AI"
 
 
-def _scan(monkeypatch, tmp_path, *args, answer="defaults", person=True):
+def _scan(monkeypatch, tmp_path, *args, answer="defaults", person=True, raw=False):
     seen: list = []
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(cli, "run_scan", _fake_run(seen))
     monkeypatch.setattr(cli, "_is_interactive", lambda: person)
     monkeypatch.setattr(redirects, "check_address", lambda url, **kw: None)
     result = CliRunner().invoke(main, ["scan", "example.com", *args], input=f"{answer}\n")
-    return " ".join(result.output.split()), seen
+    return result.output if raw else " ".join(result.output.split()), seen
 
 
 def test_the_address_alone_says_the_defaults_and_asks_for_options(monkeypatch, tmp_path):
     text, seen = _scan(monkeypatch, tmp_path)
     assert DEFAULTS in text and "options (such as --option), defaults, help. Enter cancels." in text
     assert seen and seen[0].level == "AA"
-    text, seen = _scan(monkeypatch, tmp_path, answer="--level AAA --screen mobile")
+    text, seen = _scan(monkeypatch, tmp_path, answer="--level AAA --screen mobile\n")
     assert seen[0].level == "AAA" and seen[0].screen == "mobile"
     assert "--screen mobile" in history.read()[0].command
 
@@ -66,6 +66,46 @@ def test_how_to_cancel_comes_before_the_question_and_q_cancels(monkeypatch, tmp_
     text, seen = _scan(monkeypatch, tmp_path, answer="q")
     assert text.index("Ctrl+C or q cancels at any time, ? for hints.") < text.index(DEFAULTS)
     assert "Cancelled" in text and seen == []
+
+
+# Options over several answers: they add up, a later choice replaces an earlier one, Enter starts.
+
+
+def test_options_add_up_over_several_answers_and_enter_starts_the_scan(monkeypatch, tmp_path):
+    text, seen = _scan(
+        monkeypatch, tmp_path, answer="--level AAA\n--screen mobile\n--level A --quick\n--thorough\n"
+    )
+    assert "So far: magnacoda scan example.com --level AAA" in text and "Enter to start the scan" in text
+    assert len(seen) == 1 and (seen[0].level, seen[0].screen, seen[0].quick) == ("A", "mobile", False)
+    assert history.read()[0].command == "scan https://example.com --screen mobile --level A --thorough"
+
+
+def test_a_mistake_keeps_the_options_so_far(monkeypatch, tmp_path):
+    text, seen = _scan(monkeypatch, tmp_path, answer="--level AAA\n--level Q\n--nope\n")
+    assert "'Q' is not one of" in text and "no option --nope" in text
+    assert text.count("So far: magnacoda scan example.com --level AAA") == 3 and seen[0].level == "AAA"
+
+
+def test_options_in_any_case_and_without_dashes(monkeypatch, tmp_path):
+    text, seen = _scan(monkeypatch, tmp_path, answer="--Level aaa\nscreen BOTH quick\n-o out.json\n")
+    assert "So far: magnacoda scan example.com --level AAA --screen both --quick --output out.json" in text
+    assert seen[0].level == "AAA" and seen[0].quick
+
+
+def test_defaults_asks_before_dropping_the_options_so_far_and_help_keeps_them(monkeypatch, tmp_path):
+    monkeypatch.setenv("MAGNACODA_PAGER", "off")
+    text, seen = _scan(monkeypatch, tmp_path, answer="--level AAA\ndefaults\nn\n\n")
+    assert "Drop --level AAA and scan with the defaults? [y/N]" in text and seen[0].level == "AAA"
+    _, seen = _scan(monkeypatch, tmp_path, answer="--level AAA\ndefaults\ny\n")
+    assert seen[0].level == "AA"
+    text, seen = _scan(monkeypatch, tmp_path, answer="--level AAA\nhelp\n")
+    assert text.count("So far:") == 2 and seen[0].level == "AAA"
+
+
+def test_so_far_is_just_above_the_question_also_after_a_mistake_and_hints(monkeypatch, tmp_path):
+    text, _ = _scan(monkeypatch, tmp_path, answer="--level AAA\n--nope\n?\n\n", raw=True)
+    so_far = "  So far: magnacoda scan example.com --level AAA\n"
+    assert text.count(so_far + "More options, or Enter to start the scan") == 3
 
 
 # A page scanned before: the question says so, and fav or recent lists that page's saved scans.
@@ -249,7 +289,7 @@ def test_nothing_runs_until_the_options_question_is_answered(monkeypatch, tmp_pa
 
 
 def test_options_typed_at_the_second_question_run_the_scan(monkeypatch, tmp_path):
-    _, text, seen = _prompt(monkeypatch, tmp_path, "example.com\n--screen mobile --level A\n")
+    _, text, seen = _prompt(monkeypatch, tmp_path, "example.com\n--screen mobile --level A\n\n")
     assert (
         seen[0].screen == "mobile" and seen[0].level == "A" and "--screen mobile" in history.read()[0].command
     )

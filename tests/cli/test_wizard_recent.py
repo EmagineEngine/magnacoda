@@ -218,21 +218,39 @@ def test_enter_at_a_list_cancels_and_an_unknown_word_asks_again(monkeypatch):
     assert "Type a number, or press Enter to cancel" in text and seen == []
 
 
-def test_the_last_question_shows_the_other_options_and_typing_replaces_them(monkeypatch):
+def test_the_last_question_shows_the_other_options_and_typing_adds_to_them(monkeypatch):
     history.record("scan https://old.test --level AAA --fail-on minor --color-scheme dark")
     result, seen = _wizard(
-        monkeypatch, "recent", "1", "y", "https://old.test", "", "", "", "--fail-on critical", "y"
+        monkeypatch,
+        "recent",
+        "1",
+        "y",
+        "https://old.test",
+        "",
+        "",
+        "",
+        "--fail-on critical",
+        "--thorough",
+        "",
+        "y",
     )
     assert "This scan has other options: --fail-on minor --color-scheme dark" in result.output
-    assert "Enter keeps them." in result.output
-    assert seen[0].fail_on == "critical" and seen[0].level == "AAA"
-    assert "--color-scheme" not in result.output.split("Equivalent command:")[-1]  # replaced, not added to
+    assert "Enter keeps them." in result.output and "More options, or Enter when done" in result.output
+    assert "So far: magnacoda scan https://old.test --level AAA --ai off --fail-on critical" in result.output
+    assert (seen[0].fail_on, seen[0].level, seen[0].color_scheme, seen[0].quick) == (
+        "critical",
+        "AAA",
+        "dark",
+        False,
+    )
 
 
 def test_a_dash_removes_the_other_options_and_enter_keeps_them(monkeypatch):
-    history.record("scan https://old.test --fail-on minor")
-    _, seen = _wizard(monkeypatch, "recent", "1", "y", "https://old.test", "", "", "", "-", "y")
-    assert seen[0].fail_on == "serious"
+    history.record("scan https://old.test --fail-on minor --thorough")
+    _, seen = _wizard(
+        monkeypatch, "recent", "1", "y", "https://old.test", "", "", "", "-", "--level A", "", "y"
+    )
+    assert (seen[0].fail_on, seen[0].quick, seen[0].level) == ("serious", True, "A")
     history.record("scan https://old2.test --fail-on minor")
     _, seen = _wizard(monkeypatch, "recent", "1", "y", "https://old2.test", "", "", "", "", "y")
     assert seen[0].fail_on == "minor"
@@ -247,8 +265,9 @@ def test_a_new_scan_can_have_other_options_typed_and_a_mistake_asks_again(monkey
         "",
         "--fail-onn x",
         "--option",
-        "fail-on minor",
+        "minor",
         "--fail-on minor",
+        "",
         "y",
     )
     assert "scan has no option --fail-onn" in result.output and "stands for any" in result.output

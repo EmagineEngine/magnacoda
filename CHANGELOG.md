@@ -10,6 +10,7 @@ All notable changes to this project are documented in this file.
 - In the help viewer, `w` opens the section you're reading on magnacoda.dev.
 - `search DOC WORDS` opens a document at the first place that has the words; `help COMMAND` opens at that command.
 - `?` typed alone at any question gives hints for it; at the scan questions, the most used options.
+- At the scan's options question, you can add options over several answers before starting.
 
 ## [0.1.10] - 2026-11-20
 

@@ -303,10 +303,93 @@ def _scan_with(root: click.Context, args: list[str]) -> bool:
     raise click.exceptions.Exit(0)
 
 
+def _tidied_options(tokens: list[str]) -> list[str]:
+    """Options as typed, made exact: names in any case and without their dashes (level AAA), choices in
+    any case (--level aa). Anything else is left for click to judge."""
+    by_name = {
+        opt.lstrip("-").lower(): param
+        for param in scan_cmd.params
+        if isinstance(param, click.Option)
+        for opt in (*param.opts, *param.secondary_opts)
+        if opt.startswith("--")
+    }
+    by_short = {
+        opt: param
+        for param in scan_cmd.params
+        if isinstance(param, click.Option)
+        for opt in param.opts
+        if not opt.startswith("--")
+    }
+    tidied: list[str] = []
+    takes: click.Option | None = None  # the option whose value comes next
+    for token in tokens:
+        if takes is not None:
+            tidied.append(_choice_case(takes, token))
+            takes = None
+            continue
+        name, equals, value = token.partition("=")
+        short = by_short.get(token)  # -o PATH: its value is left as it is
+        param = (
+            None
+            if name.startswith("-") and not name.startswith("--")
+            else by_name.get(name.lstrip("-").lower())
+        )
+        if param is None:
+            tidied.append(token)
+            takes = short if short is not None and not (short.is_flag or short.count) else None
+            continue
+        name = "--" + name.lstrip("-").lower()
+        if equals:
+            tidied.append(f"{name}={_choice_case(param, value)}")
+        else:
+            tidied.append(name)
+            takes = param if not (param.is_flag or param.count) else None
+    return tidied
+
+
+def _choice_case(param: click.Option, value: str) -> str:
+    """One of the option's choices as it is written (AA for aa), or the value unchanged."""
+    choices = param.type.choices if isinstance(param.type, click.Choice) else ()
+    return next((str(c) for c in choices if str(c).lower() == value.lower()), value)
+
+
+def _merged_options(root: click.Context, url: str, gathered: list[str], added: list[str]) -> list[str] | None:
+    """The options so far with these added, as click reads them: a later choice replaces an earlier one
+    (--level AA after --level AAA, --thorough after --quick); repeatable ones (--cookie) add up. A
+    mistake is said and gives None; nothing runs."""
+    try:
+        parser = scan_cmd.make_parser(click.Context(scan_cmd, info_name="scan", parent=root))
+        values, _, order = parser.parse_args([url, *gathered, *added])
+        merged: list[str] = []
+        for param in reversed(dict.fromkeys(reversed(order))):  # each once, where it was last given
+            if not isinstance(param, click.Option) or param.name is None:
+                continue
+            value = values[param.name]
+            flag = max(param.opts, key=len)
+            if param.is_flag:
+                merged.append(
+                    flag if value or not param.secondary_opts else max(param.secondary_opts, key=len)
+                )
+            elif param.count:
+                merged += [flag] * value
+            else:
+                for each in value if param.multiple else [value]:
+                    merged += [flag, each]
+        scan_cmd.make_context("scan", [url, *merged], parent=root)  # checks the values; runs nothing
+    except click.NoSuchOption as exc:
+        _echo(f"scan has no option {exc.option_name}. To see its options, type help.")
+        return None
+    except click.UsageError as exc:
+        _echo(exc.format_message())
+        return None
+    return merged
+
+
 def _ask_options(typed_url: str, url: str, defaults: str) -> None:
-    """A page given alone, typed after `scan` or at its prompt: add options, use the defaults, repeat one
-    of the page's saved scans (fav, recent), or cancel with Enter. Nothing is checked or run before this
-    is answered. Returns for the defaults; anything else runs here and ends the command."""
+    """A page given alone, typed after `scan` or at its prompt: add options (over as many answers as
+    wanted), use the defaults, repeat one of the page's saved scans (fav, recent), or cancel with Enter.
+    Nothing is checked or run before this is answered. Returns for the defaults; anything else runs here
+    and ends the command."""
     ctx = click.get_current_context()
     root = ctx.find_root()
     # The full address goes on, so a scheme that was added is only mentioned once.
@@ -324,22 +407,32 @@ def _ask_options(typed_url: str, url: str, defaults: str) -> None:
         about += "You can type: ?, options (such as --option), defaults, help. Enter cancels."
     _say_cancel_hint(ctx)
     intro: str | None = about
+    gathered: list[str] = []
+
     while True:
+        if gathered:  # always just above the question
+            intro = "  So far: magnacoda " + shlex.join(savedcommand.redact(["scan", shown, *gathered]))
         typed = _ask(
-            "Options",
+            "More options, or Enter to start the scan" if gathered else "Options",
             intro=intro,
+            keep_intro=bool(gathered),
             default="",
             show_default=False,
-            value_proc=_nonempty_or_cancel,
+            value_proc=(lambda value: value.strip()) if gathered else _nonempty_or_cancel,
             hints=scan_hints,
         )
         intro = None
         word = " ".join(typed.lower().split())
+        if not word:
+            _scan_with(root, [*given, *gathered])
+            continue
         if word in ("default", "defaults"):
-            return
-        if word == "help":
+            if not gathered or _ask_yes_no(f"Drop {shlex.join(gathered)} and scan with the defaults?"):
+                return
+            continue
+        if word in ("help", "--help", "-h"):
             ctx.invoke(help_cmd, words=("scan",))
-            intro = about
+            intro = None if gathered else about  # the opening lines say Enter cancels
             continue
         group = words.get(word)
         if group is not None:
@@ -357,10 +450,13 @@ def _ask_options(typed_url: str, url: str, defaults: str) -> None:
         if "--option" in tokens:
             _echo("--option stands for any of the scan options. To see them, type help.")
             continue
+        tokens = _tidied_options(tokens)
         if not tokens[0].startswith("-"):
             _echo("Options start with dashes, as in --fail-on minor. For the defaults, type defaults.")
             continue
-        _scan_with(root, [*given, *tokens])
+        merged = _merged_options(root, url, gathered, tokens)
+        if merged is not None:
+            gathered = merged
 
 
 def _address_for(typed: str) -> addresses.Address:
@@ -440,6 +536,8 @@ def _not_a_command(ctx: click.Context, word: str, commands: Collection[str]) -> 
         return f"{word} isn't a command. To scan it, type {program}scan {word}.{nearby}"
     close = difflib.get_close_matches(word.lower(), commands, n=1)
     guess = f"Did you mean {close[0]}? " if close else ""
+    if not re.fullmatch(r"[A-Za-z0-9-]+", word):  # can't be a site's name
+        return f"{word} isn't a magnacoda command. {guess}To see the commands, type {program}help."
     return (
         f"{word} isn't a magnacoda command. {guess}To see the commands, type {program}help; to scan a "
         f"site by that name, type {program}scan {word}."
@@ -2058,6 +2156,9 @@ def shell(force_setup_notice: bool, from_shortcut: bool) -> None:
             here = _ADVENTURE_WORDS[line.lower()]
             teletype.say(console, f"{here.format(name=escape(names.display_name))}\n{_OBVIOUS_PATHS}")
             continue
+        if line == "?":  # hints, as at every question: here, the word that shows the commands
+            teletype.say(console, "A voice whispers: menu")
+            continue
         if line.lower() == _SHELL_MENU_WORD:
             show_menu()
             continue
@@ -3010,6 +3111,13 @@ def _ask_settings(start: savedcommand.SavedScan, url: str, fresh: bool) -> saved
     return _ask_other_options(scan)
 
 
+def _wizard_core(scan: savedcommand.SavedScan) -> list[str]:
+    """The options for the wizard's own questions: level, AI and screens."""
+    return ["--level", scan.level, "--ai", scan.ai] + (
+        ["--screen", scan.screen] if scan.screen != "system" else []
+    )
+
+
 def _other_options(scan: savedcommand.SavedScan) -> list[str]:
     """The options a scan has besides its address, level, AI and screens (the wizard's own questions)."""
     tokens = savedcommand.to_tokens(scan)[2:]
@@ -3025,36 +3133,38 @@ def _other_options(scan: savedcommand.SavedScan) -> list[str]:
 
 
 def _ask_other_options(scan: savedcommand.SavedScan) -> savedcommand.SavedScan:
-    """The wizard's last question: any other options, as they would be typed after the address. Enter keeps
-    the ones the scan has, - removes them, and what is typed replaces them."""
+    """The wizard's last question: any other options, as they would be typed after the address, over as
+    many answers as wanted. What is typed adds to the ones the scan has (a later choice replaces an
+    earlier one), - removes them, and Enter goes on with them."""
     ctx = click.get_current_context()
     shown = shlex.join(_other_options(scan))
     about = (
         f"This scan has other options: {shown}\n"
-        "You can type: ?, new options, - to remove them, help. Enter keeps them."
+        "You can type: ?, more options, - to remove them, help. Enter keeps them."
         if shown
         else "Other options can be added, as you'd type them after the address.\n"
         "You can type: ?, options (such as --option), help. Enter adds none."
     )
     intro: str | None = about
-    core = ["--level", scan.level, "--ai", scan.ai] + (
-        ["--screen", scan.screen] if scan.screen != "system" else []
-    )
+    current, changed = scan, False
     while True:
+        if changed:  # always just above the question
+            intro = "  So far: " + savedcommand.display_command(current)
         typed = _ask(
-            "Other options",
+            "More options, or Enter when done" if changed else "Other options",
             intro=intro,
-            default=shown,
-            show_default=False,  # the line above says them; in brackets they'd push the prompt far right
+            keep_intro=changed,
+            default="",
+            show_default=False,
             value_proc=lambda value: value.strip(),
             hints=scan_hints,
         )
         intro = None
-        if typed == shown:
-            return scan
+        if not typed:
+            return current
         if typed.lower() in ("help", "--help", "-h"):
             ctx.invoke(help_cmd, words=("scan",))
-            intro = about
+            intro = None if changed else about
             continue
         try:
             tokens = [] if typed == "-" else shlex.split(typed)
@@ -3064,24 +3174,22 @@ def _ask_other_options(scan: savedcommand.SavedScan) -> savedcommand.SavedScan:
         if "--option" in tokens:
             _echo("--option stands for any of the scan options. To see them, type help.")
             continue
+        tokens = _tidied_options(tokens)
         if tokens and not tokens[0].startswith("-"):
             _echo("Options start with dashes, as in --fail-on minor. To see them, type help.")
             continue
-        args = [scan.url, *core, *tokens]
-        try:
-            scan_cmd.make_context("scan", list(args), parent=ctx.find_root())  # checks them; runs nothing
-        except click.NoSuchOption as exc:
-            _echo(f"scan has no option {exc.option_name}. To see its options, type help.")
-            continue
-        except click.UsageError as exc:
-            _echo(exc.format_message())
-            continue
-        parsed = savedcommand.parse(shlex.join(["scan", *args]), takes_value=_scan_option_takes_value)
-        if parsed is None:
-            _echo("Those options could not be read.")
-            continue
-        parsed.origin = scan.origin
-        return parsed
+        so_far = savedcommand.to_tokens(current)[2:] if tokens else _wizard_core(current)
+        merged = _merged_options(ctx.find_root(), current.url, so_far, tokens)
+        parsed = (
+            None
+            if merged is None
+            else savedcommand.parse(
+                shlex.join(["scan", current.url, *merged]), takes_value=_scan_option_takes_value
+            )
+        )
+        if parsed is not None:
+            parsed.origin = scan.origin
+            current, changed = parsed, True
 
 
 def _finish_and_run(ctx: click.Context, scan: savedcommand.SavedScan, already_shown: bool = False) -> None:

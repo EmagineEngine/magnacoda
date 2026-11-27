@@ -105,7 +105,7 @@ When the shell starts, it says which version you have, and any news or updates. 
 - `--screen mobile`
   Options start with dashes and fine-tune a command, mostly scan, as in `scan example.com --screen mobile`. The scan section lists them all.
 - `?`
-  At any question, gives hints for it, then asks again.
+  At any question, gives hints for it, then asks again. At the *magnacoda* prompt, it whispers the word to type.
 - `q`, `Ctrl+C`, `clear`
   Cancel any question.
 - `Enter`
@@ -193,7 +193,7 @@ From inside the shell:
 - `scan`
   Asks for the address.
 - `scan example.com`
-  Shows the defaults and asks for options. Type them, or `defaults`. `Enter` cancels. Scanned it before? Type `recent` or `fav` for its saved scans.
+  Shows the defaults and asks for options, which add up over several answers. Type them, or `defaults`. `Enter` cancels. Scanned it before? Type `recent` or `fav` for its saved scans.
 - `?`
   At these questions, lists the most used options, as the next section does.
 - `q`, `clear`

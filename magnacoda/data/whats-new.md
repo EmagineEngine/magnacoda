@@ -16,6 +16,7 @@ HOW IT IS READ
 - In the help viewer, `w` opens the section you're reading on magnacoda.dev.
 - `search manual WORDS` opens the manual at the first place that has the words, and `help login` opens at that command.
 - `?` typed alone at any question gives hints for it; at the scan questions, the most used options.
+- At the scan's options question, you can add options over several answers before starting.
 
 ## 0.1.10 - 2026-11-20
 
