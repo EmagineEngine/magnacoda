@@ -336,20 +336,23 @@ class NoSuchSection(click.ClickException):
 
 def show_help(ctx: click.Context, section: str | None = None) -> None:
     """Entry point for `help` and `--help`: all sections, starting at the overview (or at `section`).
-    A command's name that names no section (`help login`) opens the commands section on its entry,
-    highlighted as a search finds it, so it's clear why the page opened there."""
+    A name that names no section but an entry (`help login`, `help ?`) opens on that entry, the commands
+    section's first, highlighted as a search finds it, so it's clear why the page opened there."""
     names, bodies = load_help()
-    entry = ""
-    if section is not None and not section_matches(names, section) and "commands" in bodies:
-        entry = command_entries(bodies["commands"]).get(section.strip().lower(), "")
-        if entry:
-            section = None
+    entry, start_at = "", None
+    if section is not None and not section_matches(names, section):
+        for name in sorted(names, key=lambda name: name != "commands"):
+            entry = command_entries(bodies[name]).get(section.strip().lower(), "")
+            if entry:
+                section, start_at = None, names.index(name)
+                break
     show_pages(
         ctx,
         [(n, bodies[n]) for n in names],
         pager_options("Help"),
         section=section,
         document=documents.locate("help.md"),
+        start_at=start_at,
         start_search=entry,
     )
 

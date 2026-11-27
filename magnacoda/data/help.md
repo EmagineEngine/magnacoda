@@ -105,7 +105,7 @@ When the shell starts, it says which version you have, and any news or updates. 
 - `--screen mobile`
   Options start with dashes and fine-tune a command, mostly scan, as in `scan example.com --screen mobile`. The scan section lists them all.
 - `?`
-  At any question, gives hints for it, then asks again. At the *magnacoda* prompt, it whispers the word to type.
+  At any question, gives hints for it, then asks again. At the *magnacoda* prompt, it (playfully) offers a way forward.
 - `q`, `Ctrl+C`, `clear`
   Cancel any question.
 - `Enter`

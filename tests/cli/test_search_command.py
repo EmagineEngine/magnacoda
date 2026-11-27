@@ -62,6 +62,15 @@ def test_help_command_opens_on_its_entry_highlighted(monkeypatch, opened):
                         "view FILE, view FILE NAME"]  # fmt: skip
 
 
+def test_help_opens_on_an_entry_in_any_section_the_commands_first(monkeypatch, opened):
+    names, _ = help_sections.load_help()
+    _run(["help", "?"], monkeypatch)
+    _run(["help", "login"], monkeypatch)
+    assert [(start, term) for _, start, term in opened] == [
+        (names.index("usage"), "?"), (names.index("commands"), "login URL")
+    ]  # fmt: skip
+
+
 def test_every_command_has_an_entry_in_help():
     entries = help_sections.command_entries(help_sections.load_help()[1]["commands"])
     hidden = {name for name, command in main.commands.items() if command.hidden} | {"shell"}
