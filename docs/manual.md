@@ -92,6 +92,16 @@ To open *magnacoda* without a terminal first, type `magnacoda shortcut` and choo
 
 The other sections say which settings matter to them.
 
+**Screen readers.** A screen reader announces text as it arrives, so you may prefer to type `screenreader on`. Then text appears at once, one plain line replaces the spinner, and help is printed plainly instead of paged. `screenreader off` turns them back on. It sets `typing` and `spinner` under `[display]`, and `paging` under `[pager]`. When the shell or wizard starts and finds a screen reader running, it offers once to turn all three off.
+
+**For one run.** Some settings can also be set for a single command, without changing `preferences.ini`. On Linux and macOS, put the setting in front of the command, as in `MAGNACODA_PAGER=off magnacoda help`. In PowerShell, set it first with `$env:MAGNACODA_PAGER = "off"`; it then lasts until you close that window.
+
+- `MAGNACODA_PAGER=off`: help and search are printed instead of paged
+- `MAGNACODA_TYPING=off`: text appears at once
+- `MAGNACODA_NEWS=off`: no daily check for news and updates
+- `MAGNACODA_DEBUG=1`: full details when something goes wrong
+- `MAGNACODA_PLUGINS=off`: no add-ons, for troubleshooting
+
 ### When something goes wrong
 
 If something happens that *magnacoda* didn't expect, you see one short message and the details are saved. Type `errors` to see them. If you'd like to report the problem, magnacoda.dev/contact says how, and links to GitHub issues. Cookie and header values are left out. `errors on` shows the details as they happen too, and `errors off` goes back to the short message. It sets `show_errors` under `[display]` in `preferences.ini`, and setting `MAGNACODA_DEBUG` in your shell does the same for one run.
@@ -100,7 +110,7 @@ If something happens that *magnacoda* didn't expect, you see one short message a
 
 `help`, `readme`, `docs` and `view FILE` all open in the help viewer, with its keys on the bottom rows; the README's [Help](../README.md#help) section lists the rest. Colors are turned off by the standard `NO_COLOR` environment variable.
 
-`search DOC WORDS`, such as `search manual playwright`, opens a document at the first place that has the words, and `n` and `p` go through the rest. DOC is `help`, `docs`, `readme` or another name the `o` list takes. When `help`, `docs` or `readme` finds no section by the name you typed, it offers to search for it instead. Where paging is off, `search` prints the matching lines under their sections' names.
+`search DOC WORDS`, such as `search manual playwright`, opens a document at the first place that has the words, and `n` and `p` go through the rest. DOC is `help`, `docs`, `readme` or another name the `o` list takes. When `help`, `docs` or `readme` finds no section by the name you typed, it offers to search the documents for it. Where paging is off, `search` prints the matching lines under their sections' names.
 
 <!-- cli -->To open a page this one mentions, such as `docs starting`, press `o`, type it and press `Enter`. For other commands, first press `q` or `Esc` to close the help viewer.<!-- /cli -->
 

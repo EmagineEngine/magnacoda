@@ -205,10 +205,18 @@ FEED = "\x1b[H"  # a page feed ends by moving to the top of the fed (empty) scre
 ERASE = ("\x1b[2J", "\x1b[3J")  # clearing the screen or the scrollback: never in the teletype style
 
 
-def test_the_shell_starts_below_what_is_on_screen_without_color(monkeypatch):
+def _after_start(output: str) -> str:
+    """What follows the page feed the shell starts with."""
+    fed, rest = output.split(FEED, 1)
+    assert fed.strip("\n") == ""
+    return rest
+
+
+def test_the_shell_starts_on_a_fresh_page_without_color(monkeypatch):
     _terminal_shell(monkeypatch)
     env = {"FORCE_COLOR": "1", "TERM": "xterm"}
     output = CliRunner().invoke(main, ["shell"], input="exit\n", env=env).output
+    output = _after_start(output)
     assert output.startswith("Welcome to \x1b[3mmagnacoda") and FEED not in output
     start = output.split("exit")[0]
     assert "\x1b[3mmagnacoda\x1b[0m v" in start  # the name in italics
@@ -255,7 +263,7 @@ def _terminal_shell(monkeypatch):
 
 def test_output_continues_below_without_a_new_banner_per_command(monkeypatch):
     _terminal_shell(monkeypatch)
-    output = CliRunner().invoke(main, ["shell"], input="--version\n--version\nexit\n").output
+    output = _after_start(CliRunner().invoke(main, ["shell"], input="--version\n--version\nexit\n").output)
     assert FEED not in output  # commands print below, like a printer
     assert "accessibility scanner - type a command" not in output
     assert output.index("Welcome to") < output.index("magnacoda, version")
@@ -264,7 +272,7 @@ def test_output_continues_below_without_a_new_banner_per_command(monkeypatch):
 
 def test_clear_feeds_a_page_without_erasing_and_menu_prints_below(monkeypatch):
     _terminal_shell(monkeypatch)
-    output = CliRunner().invoke(main, ["shell"], input="--version\nclear\nmenu\nexit\n").output
+    output = _after_start(CliRunner().invoke(main, ["shell"], input="--version\nclear\nmenu\nexit\n").output)
     assert output.count(FEED) == 1 and output.count("accessibility scanner - type a command") == 1
     assert output.index("magnacoda, version") < output.index(FEED) < output.index("accessibility scanner")
     assert not any(code in output for code in ERASE)  # earlier output stays in the scrollback
@@ -286,7 +294,7 @@ def test_commands_stack_below_the_last_without_a_new_page_or_the_banner(
 ):
     monkeypatch.chdir(tmp_path)
     _terminal_shell(monkeypatch)
-    output = CliRunner().invoke(main, ["shell"], input=f"--version\n{typed}\nexit\n").output
+    output = _after_start(CliRunner().invoke(main, ["shell"], input=f"--version\n{typed}\nexit\n").output)
     assert FEED not in output and "accessibility scanner - type a command" not in output
     assert output.index("magnacoda, version") < output.index(first_words)
     assert not any(code in output for code in ERASE)
@@ -411,7 +419,7 @@ def test_a_scan_from_saved_settings_prints_below_without_a_page(monkeypatch, tmp
     )
     # scan example.com: its recent scans, the first, Enter (no changes)
     output = CliRunner().invoke(main, ["shell"], input="scan example.com\nrecent\n1\n\nexit\n").output
-    assert "Recent scans of example.com" in output and FEED not in output
+    assert "Recent scans of example.com" in output and FEED not in _after_start(output)
 
 
 def test_q_and_ctrl_c_at_the_prompt_ask_before_leaving(monkeypatch):

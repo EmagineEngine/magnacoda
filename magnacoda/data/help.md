@@ -104,6 +104,8 @@ When the shell starts, it says which version you have, and any news or updates. 
   Commands are single words, and capitalization doesn't matter, so `help` and `Help` both work.
 - `--screen mobile`
   Options start with dashes and fine-tune a command, mostly scan, as in `scan example.com --screen mobile`. The scan section lists them all.
+- `?`
+  At any question, gives hints for it, then asks again.
 - `q`, `Ctrl+C`, `clear`
   Cancel any question.
 - `Enter`
@@ -192,6 +194,8 @@ From inside the shell:
   Asks for the address.
 - `scan example.com`
   Shows the defaults and asks for options. Type them, or `defaults`. `Enter` cancels. Scanned it before? Type `recent` or `fav` for its saved scans.
+- `?`
+  At these questions, lists the most used options, as the next section does.
 - `q`, `clear`
   Cancel at any question, as `Ctrl+C` does.
 
@@ -245,6 +249,41 @@ The address can be short; the url-rules section explains how.
   Continue past invalid or self-signed certificates.
 
 The advanced section has the rarely needed options. For more about each option, type `docs scan`.
+
+## scan hints
+
+### Scan hints
+
+Type any of these on one line, as in --level AAA --screen both.
+### What to check
+
+- `--level [A|AA|AAA]` Conformance level. Default: AA.
+- `--wcag-version [2.0|2.1|2.2]` WCAG version. Default: 2.2.
+- `--screen [desktop|mobile|both]` Screen size. Default: desktop.
+- `--color-scheme [light|dark|both]` Theme to scan. Default: both.
+- `--quick`, `--thorough` Leave out, or run, the slowest tests.
+### AI reasoning
+
+- `--ai [off|explain|semantic]` How much AI to use. Default: off.
+### Output
+
+- `--show-findings` Show the full findings here too.
+- `-o, --output PATH` Also save the results as JSON.
+- `--fail-on [none|minor|moderate|serious|critical]`
+  Exit with code 1 at or above this. Default: serious.
+### Pages behind a login
+
+- `--login` Scan as your saved login (see login).
+- `--storage-state PATH` Use a login file of your own.
+- `--cookie NAME=VALUE` Set a cookie first. Repeat for more.
+- `--extra-http-header KEY=VALUE` Send a header. Repeat for more.
+### Pages that need help to load
+
+- `--wait SECONDS` Give a slow page longer to load.
+- `--wait-for-selector TEXT` Wait until this CSS selector appears.
+- `--ignore-https-errors` Accept an invalid certificate.
+
+For the rest, and more about each one, type help.
 
 ## advanced
 

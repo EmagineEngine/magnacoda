@@ -25,6 +25,7 @@ SOURCES = {
 # The documents opened through their own commands, so they show as those commands show them.
 COMMANDS = {"help.md": "help", "manual.md": "docs", "README.md": "readme"}
 ADDONS = "Add-ons"
+ADDON_MARK = " (add-on)"  # after an add-on's names, as in help's section list
 
 
 def locate(name: str) -> Path | None:
@@ -72,5 +73,6 @@ def addon_licenses() -> list[Entry]:
                 continue
             path = Path(str(dist.locate_file(file)))
             if path.is_file():
-                found.append(Entry(f"{addon.package}: {file.name}", path, ADDONS))
+                label = Path(file.name).stem.replace("-", " ").replace("_", " ").lower()
+                found.append(Entry(f"{addon.package} {label}{ADDON_MARK}", path, ADDONS))
     return found

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 from collections.abc import Callable, Sequence
 from importlib import metadata, resources
 from pathlib import Path
@@ -24,6 +25,7 @@ from magnacoda.pager import (
     restore_screen,
     show,
 )
+from magnacoda.pager.emphasis import plain
 from magnacoda.pager.formats import REFERENCE
 from magnacoda.pager.options import Start
 from magnacoda.pager.screen import section_matches
@@ -34,7 +36,7 @@ def help_file_text() -> str:
 
 
 CLOSING_SECTIONS = ("more info", "about the name")  # the help's closing pages, after add-ons' sections too
-ADDON_MARK = " (add-on)"  # after an add-on's section names, in the section list and on its page
+ADDON_MARK = documents.ADDON_MARK  # after an add-on's section names, in the section list and on its page
 _ACTIVE = re.compile(r"[*`\x00-\x1f\x7f]")  # emphasis, code and control characters: plain text only
 
 
@@ -68,6 +70,12 @@ def _with_source(body: str, line: str) -> str:
     if first.startswith("### "):
         return "\n\n".join((first, line, rest.lstrip("\n")))
     return "\n\n".join((line, body))
+
+
+def scan_hints() -> str:
+    """Help's scan hints section as printed text, for ? at the scan questions."""
+    width = shutil.get_terminal_size((80, 24)).columns - 1
+    return "\n".join(reference.render(plain(reference.sections(help_file_text())["scan hints"]), width))
 
 
 def load_help() -> tuple[list[str], dict[str, str]]:
@@ -328,21 +336,21 @@ class NoSuchSection(click.ClickException):
 
 def show_help(ctx: click.Context, section: str | None = None) -> None:
     """Entry point for `help` and `--help`: all sections, starting at the overview (or at `section`).
-    A command's name that names no section (`help login`) opens the commands section at its entry."""
+    A command's name that names no section (`help login`) opens the commands section on its entry,
+    highlighted as a search finds it, so it's clear why the page opened there."""
     names, bodies = load_help()
-    start_at, heading = None, ""
+    entry = ""
     if section is not None and not section_matches(names, section) and "commands" in bodies:
-        heading = command_entries(bodies["commands"]).get(section.strip().lower(), "")
-        if heading:
-            start_at, section = names.index("commands"), None
+        entry = command_entries(bodies["commands"]).get(section.strip().lower(), "")
+        if entry:
+            section = None
     show_pages(
         ctx,
         [(n, bodies[n]) for n in names],
         pager_options("Help"),
         section=section,
         document=documents.locate("help.md"),
-        start_at=start_at,
-        start_heading=heading,
+        start_search=entry,
     )
 
 

@@ -169,9 +169,10 @@ def test_clear_at_a_question_inside_the_shell_starts_a_fresh_page(monkeypatch):
         return CliRunner().invoke(main, []).output
 
     cancelled = run("q")
-    assert "Cancelled." in cancelled and fed == []
+    assert "Cancelled." in cancelled and fed == [True]  # the shell's own start
+    fed.clear()
     cleared = run("clear")
-    assert "Cancelled." not in cleared and "Error" not in cleared and fed == [True]
+    assert "Cancelled." not in cleared and "Error" not in cleared and fed == [True, True]
     assert "type a command, or exit to leave" not in cleared  # a fresh page only; menu shows the commands
 
 

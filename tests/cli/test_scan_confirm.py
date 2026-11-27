@@ -64,7 +64,7 @@ def test_nothing_is_asked_with_options_with_y_without_a_person_or_with_confirm_o
 
 def test_how_to_cancel_comes_before_the_question_and_q_cancels(monkeypatch, tmp_path):
     text, seen = _scan(monkeypatch, tmp_path, answer="q")
-    assert text.index("Ctrl+C or q cancels at any time.") < text.index(DEFAULTS)
+    assert text.index("Ctrl+C or q cancels at any time, ? for hints.") < text.index(DEFAULTS)
     assert "Cancelled" in text and seen == []
 
 
@@ -85,7 +85,7 @@ def test_a_page_scanned_before_is_noted_and_recent_lists_only_its_scans(monkeypa
         "scan https://example.com --level AA --ai off --color-scheme dark",
     )
     text, seen = _scan(monkeypatch, tmp_path, answer="recent\n2\n")  # 2, then Enter: no changes
-    assert "example.com is in your recent scans (2). You can type: options, defaults, recent, help." in text
+    assert "in your recent scans (2). You can type: ?, options, defaults, recent, help." in text
     listed = text.split("Options » recent", 1)[1]
     assert "Recent scans of example.com 1. --level AAA --screen mobile (Oct 16, 09:00) 2." in listed
     assert "other.test" not in text and "Change anything? [y/N]" in listed
@@ -148,7 +148,7 @@ def test_scan_alone_asks_for_the_address_then_the_options(monkeypatch, tmp_path)
     text = " ".join(result.output.split())
     prompt = "Page to scan »"
     assert prompt in text and "--screen" in text.split(prompt + " help", 1)[1]  # the scan section
-    assert "You can type: an address, wizard, help. Enter cancels." in text
+    assert "You can type: ?, an address, wizard, help. Enter cancels." in text
     assert "The defaults: WCAG 2.2 AA" in text and "defaults, help. Enter cancels. Options »" in text
     assert seen[0].url == "https://example.com"
     assert text.count("cancels at any time") == 1

@@ -24,7 +24,7 @@ def _find(state, text):
 
 
 def _field(text):
-    return pager._PLAIN_ROW + "Find: " + pager._FIELD_ON + text.ljust(30) + pager._FIELD_OFF
+    return pager._PLAIN_ROW + "\x1b[7mFind: \x1b[27m" + pager._FIELD_ON + text.ljust(30) + pager._FIELD_OFF
 
 
 def test_slash_opens_a_find_field_above_the_key_hints_and_marks_matches_as_you_type():
@@ -44,7 +44,7 @@ def test_enter_shows_the_first_match_from_here_and_the_keys_go_through_them_all(
     rows = state.render(80)
     assert rows[2] == "\x1b[7mbrown fox\x1b[27m" and state.cursor() is None
     assert rows[-2:] == [
-        _field("brown fox") + "  1 of 3",
+        "Find: brown fox  1 of 3",  # reverse video, like the hints below
         "Next: n or → | Previous: p or ← | Scroll: ↑ ↓ | Change: / | Done: Esc",
     ]
     state.handle("n")
@@ -108,7 +108,7 @@ def test_nothing_found_says_so_and_keeps_the_field_open_with_what_was_typed():
     assert state.handle("esc") is Action.REDRAW and not state.searching
 
 
-def test_drawn_matches_are_shaded_like_code_or_underlined_inside_code_and_without_shading():
+def test_drawn_matches_are_bold_and_shaded_like_code_outside_code():
     code = ("\x1b[48;5;236m", "\x1b[49m")
     lines = [
         f"a {pager._MATCH_ON}fox{pager._MATCH_OFF}",
@@ -118,11 +118,11 @@ def test_drawn_matches_are_shaded_like_code_or_underlined_inside_code_and_withou
     out = io.StringIO()
     pager._draw(out, lines, 40, None, 0, code=code)
     drawn = out.getvalue()
-    assert f"a {code[0]}fox{code[1]}" in drawn
-    assert "\x1b[4mfox\x1b[24m = 1" in drawn and "\x1b[4mfox\x1b[24m`" not in drawn  # ticks hidden
+    assert f"a {code[0]}\x1b[1mfox\x1b[22m{code[1]}" in drawn
+    assert "\x1b[1mfox\x1b[22m = 1" in drawn and "\x1b[1mfox\x1b[22m`" not in drawn  # ticks hidden
     plain = io.StringIO()
     pager._draw(plain, lines[:1], 40, None, 0)
-    assert "a \x1b[4mfox\x1b[24m" in plain.getvalue()
+    assert "a \x1b[1mfox\x1b[22m" in plain.getvalue()
 
 
 def test_a_match_at_the_start_of_a_heading_or_code_line_keeps_the_line_s_mark_first():
@@ -133,10 +133,10 @@ def test_a_match_at_the_start_of_a_heading_or_code_line_keeps_the_line_s_mark_fi
     assert rows[1].startswith(pager._CODE_MARK + pager._MATCH_ON + "fox")
 
 
-def test_the_find_field_s_row_is_drawn_without_reverse_video_and_the_cursor_goes_in_it():
+def test_while_typing_only_the_find_label_is_reversed_and_the_cursor_goes_in_the_field():
     state = _state()
     state.handle("/")
     out = io.StringIO()
     pager._draw(out, state.render(40), 40, None, state.hint_rows, space=pager.margins(40, 7))
     drawn = out.getvalue()
-    assert "\x1b[7mFind" not in drawn and "Find: \x1b[7m " in drawn and "\x1b[7mWord or phrase" in drawn
+    assert "\x1b[7mFind: \x1b[27m\x1b[7m " in drawn and "\x1b[7mWord or phrase" in drawn

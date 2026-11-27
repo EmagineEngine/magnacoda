@@ -272,7 +272,7 @@ def test_setup_says_q_cancels_when_a_person_is_there_and_q_does(monkeypatch):
     )
     monkeypatch.setattr(cli, "_is_interactive", lambda: True)
     result = CliRunner().invoke(main, ["setup"], input="q\n")
-    assert result.output.startswith("Ctrl+C or q cancels at any time.")
+    assert result.output.startswith("Ctrl+C or q cancels at any time, ? for hints.")
     assert "Cancelled." in result.output and calls == []  # nothing downloaded
     monkeypatch.setattr(cli, "_is_interactive", lambda: False)
     assert "q cancels" not in CliRunner().invoke(main, ["setup", "-y"]).output  # scripts and CI

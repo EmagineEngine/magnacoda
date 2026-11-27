@@ -7,7 +7,7 @@ The text is ordinary Markdown, of which only a few forms are understood:
 - A list item that starts with a term in backticks (or several, `a`, `b`) is a command or option.
   The term gets a line of its own, never wrapped, and the text indented under it is its
   description. Text after the term on the same line is shown beside it instead, lined up with the
-  other items in that list.
+  other such items up to the next line of plain text, across labels.
 - HTML comments are notes to editors and never shown. *Italic* and **bold** are left for the pager
   to style (emphasis.py).
 
@@ -74,9 +74,10 @@ def layout(text: str) -> str:
         if in_item and line[:1].isspace():
             out.append(_DESCRIPTION_INDENT + line.strip())
             continue
-        line_up()
         in_item = False
         label = _LABEL.match(line)
+        if not label:
+            line_up()
         out.append(label.group(1) if label else line.strip())
     line_up()
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip("\n")

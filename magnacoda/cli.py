@@ -88,6 +88,7 @@ from magnacoda.help_sections import (
     document_named,
     natural_name,
     pager_options,
+    scan_hints,
     search_document,
     show_file,
     show_help,
@@ -95,8 +96,8 @@ from magnacoda.help_sections import (
     typed_name,
 )
 from magnacoda.orchestrator import run_dark_pass, run_scan
+from magnacoda.pager import Entry, formats, links, markdown
 from magnacoda.pager import browser as user_browser  # the person's own browser, not the scanning one
-from magnacoda.pager import formats, links, markdown
 from magnacoda.pager.screen import alternate_screen_codes, pager_available
 from magnacoda.report.json_export import to_json, write_json
 from magnacoda.report.markdown_export import write_markdown
@@ -236,7 +237,7 @@ def _ask_address() -> str:
     groups = _start_groups()
     words = _group_words(groups)
     _say_cancel_hint(ctx)
-    choices = ", ".join(["an address", *(group.key for group in groups), "wizard", "help"])
+    choices = ", ".join(["?", "an address", *(group.key for group in groups), "wizard", "help"])
     # Short lines, so nothing wraps in an 80-column window, and the prompt stays at the left.
     about = (
         "Scan a page. Options can follow its address, as in example.com --option.\n"
@@ -245,7 +246,12 @@ def _ask_address() -> str:
     intro: str | None = about
     while True:
         typed = _ask(
-            "Page to scan", intro=intro, default="", show_default=False, value_proc=_nonempty_or_cancel
+            "Page to scan",
+            intro=intro,
+            default="",
+            show_default=False,
+            value_proc=_nonempty_or_cancel,
+            hints=scan_hints,
         )
         intro = None
         word = " ".join(typed.lower().split())
@@ -313,13 +319,20 @@ def _ask_options(typed_url: str, url: str, defaults: str) -> None:
         counted = [f"{group.title.lower()} ({len(group.entries)})" for group in groups]
         about += f"{shown} is in your {' and '.join(counted)}.\n"
         keys = ", ".join(group.key for group in groups)
-        about += f"You can type: options, defaults, {keys}, help. Enter cancels."
+        about += f"You can type: ?, options, defaults, {keys}, help. Enter cancels."
     else:
-        about += "You can type: options (such as --option), defaults, help. Enter cancels."
+        about += "You can type: ?, options (such as --option), defaults, help. Enter cancels."
     _say_cancel_hint(ctx)
     intro: str | None = about
     while True:
-        typed = _ask("Options", intro=intro, default="", show_default=False, value_proc=_nonempty_or_cancel)
+        typed = _ask(
+            "Options",
+            intro=intro,
+            default="",
+            show_default=False,
+            value_proc=_nonempty_or_cancel,
+            hints=scan_hints,
+        )
         intro = None
         word = " ".join(typed.lower().split())
         if word in ("default", "defaults"):
@@ -576,16 +589,33 @@ def help_cmd(ctx: click.Context, words: tuple[str, ...]) -> None:
 @contextlib.contextmanager
 def _offer_search(ctx: click.Context, packaged: str) -> Iterator[None]:
     """When `help NAME`, `docs NAME` or `readme NAME` names no section, someone at the keyboard is
-    offered a search for it instead."""
+    offered the documents to search for it, that one marked."""
     try:
         yield
     except NoSuchSection as exc:
         entry = documents.entry_for(packaged)
         if entry is None or not _is_interactive():
             raise
-        if not _ask_yes_no(f"{exc.no_section} Search {natural_name(entry)} for it instead?", default=True):
-            raise click.ClickException(f"Its sections: {exc.listed}.") from None
-        search_document(ctx, entry, exc.wanted)
+        named = natural_name(entry)
+        no_section = f"{named[0].upper()}{named[1:]} has no section named '{exc.wanted}'."
+        chosen = _choose_document(f"{no_section} Search which document for it?", exc.wanted, marked=entry)
+        search_document(ctx, chosen, exc.wanted)
+
+
+def _choose_document(question: str, wanted: str, marked: Entry | None = None) -> Entry:
+    """List the documents search can look in, `marked` "(not found)", and ask for one by number."""
+    entries = documents.entries()
+    with teletype.listing():
+        _echo(question)
+        for number, listed in enumerate(entries, start=1):
+            name = typed_name(listed)
+            also = f" ({name})" if name and name != listed.title.lower() else ""
+            missing = " (not found)" if marked is not None and listed.path == marked.path else ""
+            _echo(f"  {number:>2}. {listed.title}{also}{missing}")
+    if not _is_interactive():
+        _echo(f"To search one, type {_program()}search NAME {wanted}")
+        raise click.exceptions.Exit(0)
+    return entries[_pick_number("Type a number to search that document", len(entries))]
 
 
 @main.command(name="search")
@@ -599,17 +629,7 @@ def search_cmd(ctx: click.Context, words: tuple[str, ...]) -> None:
     if not wanted:
         raise click.UsageError(f"Type what to look for, for example: {_program()}search {named} WORDS")
     if entry is None:
-        entries = documents.entries()
-        with teletype.listing():
-            _echo(f"Search which document for '{wanted}'?")
-            for number, listed in enumerate(entries, start=1):
-                name = typed_name(listed)
-                also = f" ({name})" if name and name != listed.title.lower() else ""
-                _echo(f"  {number:>2}. {listed.title}{also}")
-        if not _is_interactive():
-            _echo(f"To search one, type {_program()}search NAME {wanted}")
-            return
-        entry = entries[_pick_number("Type a number to search that document", len(entries))]
+        entry = _choose_document(f"Search which document for '{wanted}'?", wanted)
     if not search_document(ctx, entry, wanted):
         ctx.exit(1)
 
@@ -1094,6 +1114,7 @@ def _prompt_and_save_key(api_key_env: str) -> str | None:
         hide_input=True,
         default="",
         show_default=False,
+        hint="Paste the key that starts with sk-ant-; what you paste isn't shown. Enter skips this.",
     ).strip()
     if not key:
         _echo("No key entered - nothing saved.")
@@ -1113,6 +1134,7 @@ def _ask_about_claude_plan(default: bool = True) -> bool:
         intro="Claude Code is installed, so the AI tiers can use your Claude plan (such as Pro or Max) "
         "instead of an Anthropic API key, which the API bills per use.",
         default=default,
+        hint="With your plan, the AI tiers count toward its usage limits instead of being billed per use.",
     )
     try:
         preferences.set_ai_engine("claude-code" if use_plan else "api")
@@ -1926,8 +1948,9 @@ def shell(force_setup_notice: bool, from_shortcut: bool) -> None:
             _print_notice(console, _CHROMIUM_NOTICE)
         return show_chromium_notice
 
-    # Teletype style (see teletype.py): nothing is erased. The shell starts below what the terminal
-    # already shows, each command's output prints below the last, and only `clear` feeds a page.
+    # Teletype style (see teletype.py): nothing is erased. The shell starts on a fresh page, as `clear`
+    # gives (what was on screen scrolls up), and each command's output prints below the last.
+    teletype.page_feed(console)
     screenreader.offer()  # once, before anything is typed out
     version = news.release_label(__version__)
     welcome = (
@@ -2671,7 +2694,13 @@ def _pick_number(text: str, count: int) -> int:
             return int(value)
         raise click.BadParameter(f"type one of the numbers above (1 to {count}), or press Enter to cancel.")
 
-    chosen = _ask(f"{text}, or press Enter to cancel", default="", show_default=False, value_proc=check)
+    chosen = _ask(
+        f"{text}, or press Enter to cancel",
+        default="",
+        show_default=False,
+        value_proc=check,
+        hint=f"You can type a number from 1 to {count}.",
+    )
     return int(chosen) - 1
 
 
@@ -2935,6 +2964,7 @@ def wizard(ctx: click.Context, force_setup_notice: bool) -> None:
             default="",
             show_default=False,
             value_proc=_nonempty_or_cancel,
+            hint="https:// is filled in for you. For more, type help url-rules.",
         )
         ask_everything = True
         scan = _ask_settings(start, url, fresh=picked is None)
@@ -2948,6 +2978,7 @@ def _ask_settings(start: savedcommand.SavedScan, url: str, fresh: bool) -> saved
         intro="Which WCAG conformance level? AA is the most common legal/organizational requirement.",
         type=click.Choice(["A", "AA", "AAA"]),
         default=start.level,
+        hint="A has the fewest criteria and AAA the most. Few sites meet all of AAA.",
     )
     ai = _ask(
         "AI reasoning",
@@ -2958,6 +2989,7 @@ def _ask_settings(start: savedcommand.SavedScan, url: str, fresh: bool) -> saved
         "  semantic  + the AI judges whether alt text, headings and link text make sense",
         type=click.Choice(["off", "explain", "semantic"]),
         default=start.ai,
+        hint="With off, nothing leaves your computer. To see what the others send, type docs ai tiers.",
     )
 
     # Desktop and a phone, by default: shown openly, as one of the things a scan does. Light and dark
@@ -2968,6 +3000,7 @@ def _ask_settings(start: savedcommand.SavedScan, url: str, fresh: bool) -> saved
         f"screen only are pointed out. The phone is a {DEFAULT_MOBILE_DEVICE}.",
         type=click.Choice(["both", "desktop", "mobile"]),
         default=_screen_default(start.screen, fresh=fresh),
+        hint="Some problems show only on a narrow screen, such as text that doesn't fit.",
     )
     if screen_choice == "desktop":
         screen_choice = "system"  # desktop is what a scan does without --screen
@@ -2998,10 +3031,10 @@ def _ask_other_options(scan: savedcommand.SavedScan) -> savedcommand.SavedScan:
     shown = shlex.join(_other_options(scan))
     about = (
         f"This scan has other options: {shown}\n"
-        "You can type: new options, - to remove them, help. Enter keeps them."
+        "You can type: ?, new options, - to remove them, help. Enter keeps them."
         if shown
         else "Other options can be added, as you'd type them after the address.\n"
-        "You can type: options (such as --option), help. Enter adds none."
+        "You can type: ?, options (such as --option), help. Enter adds none."
     )
     intro: str | None = about
     core = ["--level", scan.level, "--ai", scan.ai] + (
@@ -3014,6 +3047,7 @@ def _ask_other_options(scan: savedcommand.SavedScan) -> savedcommand.SavedScan:
             default=shown,
             show_default=False,  # the line above says them; in brackets they'd push the prompt far right
             value_proc=lambda value: value.strip(),
+            hints=scan_hints,
         )
         intro = None
         if typed == shown:

@@ -54,11 +54,12 @@ def test_with_paging_off_it_prints_the_matching_lines_under_their_sections(monke
     assert out.startswith("commands logout, logout SITE, logout all") and "overview" not in out
 
 
-def test_help_command_opens_the_commands_section_at_its_entry(monkeypatch, opened):
-    names, _ = help_sections.load_help()
+def test_help_command_opens_on_its_entry_highlighted(monkeypatch, opened):
     for command in ("login", "logout", "q", "cls", "view"):
         _run(["help", command], monkeypatch)
-    assert {start for _, start, _ in opened} == {names.index("commands")}
+    searched = [term for _, _, term in opened]
+    assert searched == ["login URL", "logout, logout SITE, logout all", "exit / quit / q", "clear, cls",
+                        "view FILE, view FILE NAME"]  # fmt: skip
 
 
 def test_every_command_has_an_entry_in_help():
@@ -67,17 +68,17 @@ def test_every_command_has_an_entry_in_help():
     assert set(main.commands) - hidden <= set(entries)
 
 
-def test_no_such_section_offers_a_search_to_someone_at_the_keyboard(monkeypatch, opened):
-    _, out = _run(["docs", "zzqq", "playwright"], monkeypatch, interactive=True, input="\n")
-    assert "Manual has no section named 'zzqq playwright'. Search the manual for it instead?" in out
-    assert "No 'zzqq playwright' in the manual." in out
+def test_no_such_section_lists_the_documents_that_one_not_found(monkeypatch, opened):
+    _, out = _run(["docs", "zzqq"], monkeypatch, interactive=True, input="\n")
+    assert "The manual has no section named 'zzqq'. Search which document for it?" in out
+    assert "2. Manual (not found)" in out and "»" not in out.split("?", 1)[1].split("Type a number")[0]
 
 
-def test_yes_searches_and_no_lists_the_sections(monkeypatch, opened):
-    _run(["help", "saved login"], monkeypatch, interactive=True, input="y\n")
+def test_a_number_searches_that_document_and_enter_cancels(monkeypatch, opened):
+    _run(["help", "saved login"], monkeypatch, interactive=True, input="1\n")
     assert opened[-1][2] == "saved login"
-    result, out = _run(["readme", "zzqq"], monkeypatch, interactive=True, input="n\n")
-    assert result.exit_code == 1 and "Its sections:" in out
+    result, out = _run(["readme", "zzqq"], monkeypatch, interactive=True, input="\n")
+    assert result.exit_code != 0 and "Its sections:" not in out and "Error" not in out
 
 
 def test_scripts_get_the_error_and_no_question(monkeypatch, opened):

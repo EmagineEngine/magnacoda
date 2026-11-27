@@ -31,5 +31,5 @@ def test_an_installed_add_ons_license_files_are_listed_under_its_name(tmp_path, 
     monkeypatch.setattr(plugins, "loaded", lambda: [addon])
     monkeypatch.setattr(metadata, "distribution", lambda name: metadata.PathDistribution(info))
     assert [(entry.title, entry.group, entry.path) for entry in documents.addon_licenses()] == [
-        ("example-addon: LICENSE.md", documents.ADDONS, info / "licenses" / "LICENSE.md")
+        ("example-addon license (add-on)", documents.ADDONS, info / "licenses" / "LICENSE.md")
     ]

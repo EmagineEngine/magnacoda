@@ -1168,8 +1168,11 @@ class PagerState:
 
     def _find_row(self, width: int) -> str:
         """The Find field, with what is being typed or what was found and where the page is in it."""
-        row = _PLAIN_ROW + self._field_line()
-        if not self.finding and self.match is not None:
+        if self.finding:  # only the label reversed while typing: the field is shaded, so the cursor shows
+            shown, size = self._field()
+            return f"{_PLAIN_ROW}{_REVERSE}{self._label}\x1b[27m{_FIELD_ON}{shown.ljust(size)}{_FIELD_OFF}"
+        row = f"{self._label}{self._field()[0]}"  # in reverse video, as the hints below: no field
+        if self.match is not None:
             count = len(self._found(self.search))
             row += f"  {self.match + 1} of {count}{self.search_note}"
         return row
@@ -1872,7 +1875,8 @@ _MARKS = re.compile("(" + "|".join(map(re.escape, (_MATCH_ON, _MATCH_OFF, _TINT_
 
 
 def _show_matches(text: str, tint: bool) -> str:
-    """Marked matches shaded like code; underlined in code, or where there is no shading."""
+    """Marked matches in bold, and shaded like code outside code where there is shading (underlines
+    are for links)."""
     if _MATCH_ON not in text:
         return text
     block = text.startswith(_CODE_MARK)
@@ -1882,9 +1886,9 @@ def _show_matches(text: str, tint: bool) -> str:
             code = block or piece == _TINT_ON
         elif piece == _MATCH_ON:
             shaded = tint and not code
-            piece = _TINT_ON if shaded else "\x1b[4m"
+            piece = (_TINT_ON if shaded else "") + "\x1b[1m"
         elif piece == _MATCH_OFF:
-            piece = _TINT_OFF if shaded else "\x1b[24m"
+            piece = "\x1b[22m" + (_TINT_OFF if shaded else "")
         out.append(piece)
     return "".join(out)
 
