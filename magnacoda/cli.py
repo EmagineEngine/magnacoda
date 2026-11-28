@@ -485,7 +485,7 @@ def _address_for(typed: str) -> addresses.Address:
             f"its full address, such as http://{typed}."
         ) from None
     if address.added:
-        _echo(f"Scanning {address.url}", err=True)  # stderr: never mixed into JSON on stdout
+        _echo(f"Page to scan: {address.url}", err=True)  # stderr: never mixed into JSON on stdout
     return address
 
 

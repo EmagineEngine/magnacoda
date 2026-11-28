@@ -299,7 +299,7 @@ def test_options_typed_at_the_second_question_run_the_scan(monkeypatch, tmp_path
 
 
 def test_a_script_with_piped_input_is_never_asked_anything(monkeypatch, tmp_path):
-    questions = ("You can type", "Options »", "Page to scan", "Change anything?")
+    questions = ("You can type", "Options »", "Page to scan (", "Change anything?")
     for args in ([], ["--screen", "mobile"], ["--level", "AAA", "--fail-on", "minor"]):
         text, seen = _scan(monkeypatch, tmp_path, *args, answer="--level A", person=False)
         assert seen and not any(question in text for question in questions), args

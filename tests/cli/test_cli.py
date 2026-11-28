@@ -181,7 +181,7 @@ def test_a_typed_web_address_gets_https_and_says_so(monkeypatch):
     seen = _scans(monkeypatch)
     result = CliRunner().invoke(main, ["scan", "example.com", "--fail-on", "none"])
     assert result.exit_code == 0 and seen[0].url == "https://example.com"
-    assert "Scanning https://example.com" in result.output
+    assert "Page to scan: https://example.com" in result.output
     assert "https://example.com" in history.read()[0].command  # the full address is remembered
 
 

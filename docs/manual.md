@@ -331,7 +331,7 @@ A scan can test a page on a desktop screen and a phone, in light and dark mode. 
 
 ### URL rules
 
-What you type as the page to scan can be short, since *magnacoda* fills in `https://` or `http://` and always says which address it scans ("Scanning https://example.com"). History and saved scans keep the full address.
+What you type as the page to scan can be short, since *magnacoda* fills in `https://` or `http://` and always says which address it scans ("Page to scan: https://example.com"). History and saved scans keep the full address.
 
 | You type | *magnacoda* scans |
 |---|---|
