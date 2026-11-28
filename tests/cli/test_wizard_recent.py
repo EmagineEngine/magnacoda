@@ -235,7 +235,9 @@ def test_the_last_question_shows_the_other_options_and_typing_adds_to_them(monke
         "y",
     )
     assert "This scan has other options: --fail-on minor --color-scheme dark" in result.output
-    assert "Enter keeps them." in result.output and "More options, or Enter when done" in result.output
+    assert (
+        "Enter keeps them." in result.output and "More options, Enter when done, q to cancel" in result.output
+    )
     assert "So far: magnacoda scan https://old.test --level AAA --ai off --fail-on critical" in result.output
     assert (seen[0].fail_on, seen[0].level, seen[0].color_scheme, seen[0].quick) == (
         "critical",

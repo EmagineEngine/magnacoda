@@ -3151,7 +3151,7 @@ def _ask_other_options(scan: savedcommand.SavedScan) -> savedcommand.SavedScan:
         if changed:  # always just above the question
             intro = "  So far: " + savedcommand.display_command(current)
         typed = _ask(
-            "More options, or Enter when done" if changed else "Other options",
+            "More options, Enter when done, q to cancel" if changed else "Other options",
             intro=intro,
             keep_intro=changed,
             default="",
