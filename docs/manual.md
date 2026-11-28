@@ -144,7 +144,7 @@ The address can be short, such as `example.com` or `localhost:3000`; see [URL ru
 
 #### AI reasoning
 
-The AI tiers need your own Anthropic API key, or Claude Code logged in to your Claude subscription; see [AI tiers](#ai-tiers).
+The [AI tiers](#ai-tiers) need your own Anthropic API key, or Claude Code logged in to your Claude subscription; see [AI tiers](#ai-tiers).
 
 - **`--ai [off|explain|semantic]`**: `off`, no AI (axe-core and *magnacoda*'s own tests, with offline fix suggestions). `explain`, plain-language explanations and AI-written fixes for the top 10 findings. `semantic`, the same, and the AI also reads the page's alt text, headings and link text to judge whether they make sense, which rule checks can't. Default: off.
 - **`-y`, `--yes`**: accept the AI data-sharing question in advance, for scripts.
@@ -429,11 +429,11 @@ The AI tiers are off unless you ask for them, and *magnacoda* asks for your cons
 
 `--ai-engine` chooses how the AI calls are made:
 
-- **`api`: an Anthropic API key**, as described above. Billed by the API per use.
+- **`api`: an Anthropic API key**, as described under [API key](#api-key). Billed by the API per use.
 - **`claude-code`: your Claude Code login**, so a Claude subscription (such as Pro or Max) can be used instead of a key. *magnacoda* runs Claude Code's official headless mode (`claude -p`) in the background, with no tools, no saved session and your own Claude Code hooks switched off, from an empty temporary folder, so it reads and writes nothing outside that call. You need Claude Code installed and logged in once. To log in, open a normal terminal window (not the *magnacoda* shell), type `claude` to start Claude Code, then type `/login` there and follow the steps. Usage counts toward your Claude plan's limits instead of an API bill. Each call also carries about 13,000 to 16,000 tokens of Claude Code's own setup; `explain` makes one call per scan and `semantic` two, times the number of scans (`--screen both`, `--color-scheme both`).
 - **`auto`** (the default): the choice you made. When Claude Code is installed, `magnacoda setup` asks "Use your Claude plan for the AI tiers? [Y/n]" and saves the answer as `engine = claude-plan` or `engine = api-key` under `[ai]` in `preferences.ini` (run setup again, or edit that line, to change it). If you haven't chosen yet, the first AI scan asks the same question once. Your Claude plan is never used until you say yes. So without a choice, and with nobody there to answer (a script or CI), *magnacoda* uses an API key if there is one, and otherwise stops and says how to choose.
 
-**What differs for your data:** the same bounded data is sent either way (see the table above), but with `claude-code` your Claude plan's terms and data settings apply, which can differ from the API's (for example, whether conversations may be used to improve Claude). The consent prompt says which applies before anything is sent.
+**What differs for your data:** the same bounded data is sent either way (see the table under [AI tiers](#ai-tiers)), but with `claude-code` your Claude plan's terms and data settings apply, which can differ from the API's (for example, whether conversations may be used to improve Claude). The consent prompt says which applies before anything is sent.
 
 **Platforms:** tested on Linux; macOS and Windows are designed for but not yet tested. Using a subscription this way is intended for your own scans; for heavy automated use such as CI, check Anthropic's current terms, or use an API key.
 
@@ -531,7 +531,7 @@ This prints the results as JSON. The parts an agent needs most:
 
 The saved `checklist.md` is just as useful. It's written for people, so an agent can read it too, and it says what still needs a person. To have an agent check its work as a habit, add a line such as this to its instructions file (`CLAUDE.md`, `AGENTS.md` or similar): *After changing a page, run `magnacoda scan localhost:3000 --quick --fail-on none -o -` and fix what it finds.*
 
-For a whole round of work, with AI on both sides, see the next section.
+For a whole round of work, with AI on both sides, see [A full example with an AI agent](#a-full-example-with-an-ai-agent).
 
 ### A full example with an AI agent
 

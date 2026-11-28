@@ -15,8 +15,8 @@ _CODES = {_BOLD_ON: "\x1b[1m", _BOLD_OFF: "\x1b[22m", _ITALIC_ON: "\x1b[3m", _IT
 
 
 def plain(text: str) -> str:
-    """The text without its emphasis markers."""
-    return _EMPHASIS.sub(r"\2", text)
+    """The text without its emphasis markers, and links as their text."""
+    return _LINK.sub(r"\1", _EMPHASIS.sub(r"\2", text))
 
 
 def mark(text: str) -> str:
@@ -43,4 +43,45 @@ def style(lines: list[str]) -> list[str]:
                 italic = char == _ITALIC_ON
             styled += _CODES.get(char, char)
         out.append(styled + ("\x1b[22;23m" if bold or italic else ""))
+    return out
+
+
+# [text](address) in text that isn't Markdown (help): the text stays, marked before wrapping with one
+# private character at each end, the first standing for the address (its place in the list), so a link
+# that wraps onto the next line is still one link; link_style() turns the marks into hyperlinks after.
+_LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\n]+)\)")
+_LINK_OFF, _FIRST, _LAST = "\ue020", 0xE100, 0xE8FF
+_OPEN, _CLOSE = "\x1b]8;;{url}\x1b\\\x1b[4m", "\x1b[24m\x1b]8;;\x1b\\"
+
+
+def mark_links(text: str) -> tuple[str, list[str]]:
+    """The text with each [text](address) marked for link_style(), and the addresses in order."""
+    addresses: list[str] = []
+
+    def marked(match: re.Match[str]) -> str:
+        if _FIRST + len(addresses) > _LAST:
+            return match.group(1)
+        addresses.append(match.group(2))
+        return chr(_FIRST + len(addresses) - 1) + match.group(1) + _LINK_OFF
+
+    return _LINK.sub(marked, text), addresses
+
+
+def link_style(lines: list[str], addresses: list[str]) -> list[str]:
+    """Wrapped lines with their link marks turned into underlined hyperlinks; a link still open at the
+    end of a line is closed there and opened again at the start of the next."""
+    url = ""
+    out = []
+    for line in lines:
+        styled = _OPEN.format(url=url) if url else ""
+        for char in line:
+            if _FIRST <= ord(char) < _FIRST + len(addresses):
+                url = addresses[ord(char) - _FIRST]
+                styled += _OPEN.format(url=url)
+            elif char == _LINK_OFF:
+                styled += _CLOSE
+                url = ""
+            else:
+                styled += char
+        out.append(styled + (_CLOSE if url else ""))
     return out

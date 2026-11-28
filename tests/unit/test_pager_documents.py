@@ -1,9 +1,12 @@
 """The Open list (o): documents from a list file, picking and typing, and the open one marked."""
 
+import io
+
 import pytest
 
 from magnacoda.pager.documents import read_list
 from magnacoda.pager.screen import Action, Entry, Opening, PagerState
+from magnacoda.pager.screen import _draw as draw
 
 
 def _documents(tmp_path):
@@ -178,3 +181,37 @@ def test_the_arrival_notice_keeps_g_beside_it_and_names_the_way_back_in_the_go_t
     assert state.render(80)[-1].startswith("Opened License | Back: o, Enter | Go: type")
     state.handle("down")
     assert not state.arrived
+
+
+def _linked_state(tmp_path, url):
+    link = f"see \x1b]8;;{url}\x1b\\\x1b[4mthere\x1b[24m\x1b]8;;\x1b\\"
+    state = PagerState([("one", [link, "### Starting", "b"]), ("two", ["c"])], 14)
+    state.documents, state.document = _documents(tmp_path), 0
+    state.handle("tab")
+    return state
+
+
+@pytest.mark.parametrize(
+    "url,index,opening,notice",
+    [
+        ("pager:#two", 1, None, ""),
+        ("pager:docs#starting", 0, ("Manual", "starting"), ""),
+        ("pager:#nowhere", 0, None, "No section named 'nowhere' here."),
+        ("pager:nothing#two", 0, None, "No document named 'nothing'."),
+    ],
+)
+def test_a_link_to_a_place_goes_to_its_section_here_or_in_another_document(
+    tmp_path, url, index, opening, notice
+):
+    state = _linked_state(tmp_path, url)
+    action = state.handle("enter")
+    assert state.index == index and state.notice == notice
+    if opening:
+        assert action is Action.GO
+        assert (state.opening_doc.entry.title, state.opening_doc.section) == opening
+
+
+def test_a_link_to_a_place_is_drawn_without_a_hyperlink_the_terminal_would_try_to_open(tmp_path):
+    out = io.StringIO()
+    draw(out, _linked_state(tmp_path, "pager:#two").render(40), 40, None, 1)
+    assert "there" in out.getvalue() and "pager:" not in out.getvalue()

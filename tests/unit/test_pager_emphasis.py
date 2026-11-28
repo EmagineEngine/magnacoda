@@ -54,3 +54,12 @@ def test_show_styles_help_when_paging_and_drops_the_asterisks_when_printing(monk
 def test_the_cut_turns_off_any_style_still_on():
     assert pager._cut("ab\x1b[1;3mcdef\x1b[22;23mgh", 4) == "ab\x1b[1;3mcd\x1b[22;23m"
     assert pager._cut("a\x1b[1mb\x1b[22mc", 10) == "a\x1b[1mb\x1b[22mc"
+
+
+def test_a_link_in_help_s_text_stays_one_link_when_it_wraps_and_printed_shows_its_text():
+    wrap = links.wrapper(formats.REFERENCE.render, emphasis=True)
+    lines = wrap("Read **this** and [the part that wraps](pager:#usage) now.", 21)
+    assert [links.visible(line) for line in lines] == ["Read this and the", "part that wraps now."]
+    assert lines[0].endswith("\x1b]8;;pager:#usage\x1b\\\x1b[4mthe\x1b[24m\x1b]8;;\x1b\\")
+    assert lines[1].startswith("\x1b]8;;pager:#usage\x1b\\\x1b[4mpart that wraps\x1b[24m\x1b]8;;\x1b\\ now")
+    assert emphasis.plain("See [usage](pager:#usage).") == "See usage."

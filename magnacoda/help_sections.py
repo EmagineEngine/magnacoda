@@ -346,6 +346,7 @@ def show_help(ctx: click.Context, section: str | None = None) -> None:
             if entry:
                 section, start_at = None, names.index(name)
                 break
+    bodies = linked(names, bodies)
     show_pages(
         ctx,
         [(n, bodies[n]) for n in names],
@@ -355,6 +356,33 @@ def show_help(ctx: click.Context, section: str | None = None) -> None:
         start_at=start_at,
         start_search=entry,
     )
+
+
+# What help's text names as a place, as the website's build reads it: "the url-rules section", and
+# `help scan`, `docs starting` or `readme quick start` (the name in lower case: `docs NAME` itself is a
+# placeholder).
+_COMMAND_REFERENCE = re.compile(r"`(docs|readme|help) ([a-z0-9][a-z0-9 -]*)`")
+
+
+def linked(names: list[str], bodies: dict[str, str]) -> dict[str, str]:
+    """Help's sections with each reference to a place made a link the viewer follows (Tab, Enter): "the
+    url-rules section" to that section, `docs starting` to the manual at that section. Help itself
+    stays plain text, as the website reads it too; a name that matches no section stays as it is."""
+    by_length = sorted(names, key=len, reverse=True)  # "scan hints" before "scan"
+    sections = re.compile(r"\b([Tt]he) (" + "|".join(map(re.escape, by_length)) + r") section\b")
+
+    def command(match: re.Match[str]) -> str:
+        document, name = match.groups()
+        if document == "help":
+            if len(section_matches(names, name)) != 1:
+                return match.group(0)
+            return f"[{match.group(0)}](pager:#{name})"
+        return f"[{match.group(0)}](pager:{document}#{name})"
+
+    return {
+        section: sections.sub(r"\1 [\2](pager:#\2) section", _COMMAND_REFERENCE.sub(command, body))
+        for section, body in bodies.items()
+    }
 
 
 def command_entries(commands: str) -> dict[str, str]:
@@ -408,6 +436,7 @@ def search_document(ctx: click.Context, entry: Entry, words: str) -> bool:
     title = None
     if command == "help":
         names, bodies = load_help()
+        bodies = linked(names, bodies)
         sections, options, format = [(n, bodies[n]) for n in names], pager_options("Help"), REFERENCE
     elif command is not None:
         options = pager_options(entry.title, document_title="drop")

@@ -298,8 +298,39 @@ class PagerState:
         self.focus = None
         if link.section:
             return self._go_to(link.section)
+        if link.url.startswith(PAGE_LINK):
+            return self._follow_page_link(link.url.removeprefix(PAGE_LINK))
         self.opening = link.url
         return Action.OPEN_LINK
+
+    def _follow_page_link(self, target: str) -> Action:
+        """A link to a section here (#name) or in a document of the Open list (document#name, by its
+        title or another of its names)."""
+        document, _, section = target.partition("#")
+        if not document:
+            return self._go_to_named(section)
+        key = re.sub(r"[\W_]", "", document.lower())
+        n = next(
+            (
+                n
+                for n, entry in enumerate(self.documents)
+                if key in {re.sub(r"[\W_]", "", name.lower()) for name in (entry.title, *entry.names)}
+            ),
+            None,
+        )
+        if n is None:
+            self.notice = f"No document named '{document}'."
+            return Action.REDRAW
+        return self._open_doc(n, section)
+
+    def _go_to_named(self, section: str) -> Action:
+        targets = self._targets()
+        found = section_matches([name for _, _, name in targets], section)
+        if len(found) != 1:
+            self.notice = f"No section named '{section}' here."
+            return Action.REDRAW
+        place, heading, _ = targets[found[0]]
+        return self._go_to_place(place, heading)
 
     def _found(self, term: str) -> list[tuple[int, tuple[tuple[int, int, int], ...]]]:
         """Every place `term` shows in the page, as (section, parts) like a Link's parts; case is
@@ -1215,6 +1246,15 @@ class PagerState:
                 f"Links {n}/{count} | Enter go | Tab next | Esc cancel",
                 f"{n}/{count} Enter Tab Esc",
             )
+        if link.url.startswith(PAGE_LINK):
+            place = " ".join(link.url.removeprefix(PAGE_LINK).split("#")).strip()
+            return _fit(
+                width,
+                f"Links {n} of {count}: {place} | Go: Enter | Next: Tab | Esc: cancel",
+                f"Links {n}/{count}: {place} | Enter go | Tab next | Esc cancel",
+                f"Links {n}/{count} | Enter go | Tab next | Esc cancel",
+                f"{n}/{count} Enter Tab Esc",
+            )
         return _fit(
             width,
             f"Links {n} of {count}: {link.url} | Open: Enter | Next: Tab | Esc: cancel",
@@ -1897,6 +1937,25 @@ def _visible(line: str) -> str:
     return _CODE.sub("", line)
 
 
+PAGE_LINK = "pager:"  # a link to a place in the documents: pager:#section, pager:document#section
+
+
+def _without_page_links(line: str) -> str:
+    """The line without the hyperlink codes of its links to places in the documents: the pager follows
+    those itself, and a terminal would try to open them."""
+    out, inside, position = [], False, 0
+    for match in _OSC_LINK.finditer(line):
+        out.append(line[position : match.start()])
+        position = match.end()
+        if match.group(1).startswith(PAGE_LINK):
+            inside = True
+        elif inside and not match.group(1):
+            inside = False
+        else:
+            out.append(match.group(0))
+    return "".join(out) + line[position:]
+
+
 def _line_links(line: str) -> list[tuple[int, int, str, int]]:
     """(start, end, address, section) for each link in one laid-out line, in characters on screen:
     hyperlinks in its codes, addresses in its text, and "(section N)"."""
@@ -2169,7 +2228,7 @@ def _draw(
     on, off = code
     for number, row in enumerate(rows, start=1):
         carried, plain = row.startswith(_CARRIED_MARK), row.startswith(_PLAIN_ROW)
-        text = _cut(row.removeprefix(_CARRIED_MARK).removeprefix(_PLAIN_ROW), width)
+        text = _cut(_without_page_links(row.removeprefix(_CARRIED_MARK).removeprefix(_PLAIN_ROW)), width)
         if _FIELD_ON in text:  # shaded, not reversed, so the block cursor in it stays visible
             text = text.replace(_FIELD_ON, _TINT_ON if on else _REVERSE)
             text = text.replace(_FIELD_OFF, _TINT_OFF if on else "\x1b[27m")

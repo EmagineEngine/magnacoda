@@ -15,6 +15,7 @@ import re
 import sys
 from collections.abc import Callable, Mapping
 
+from magnacoda.pager.emphasis import link_style, mark_links
 from magnacoda.pager.emphasis import mark as mark_emphasis
 from magnacoda.pager.emphasis import style as style_emphasis
 from magnacoda.pager.tint import mark as mark_code
@@ -162,15 +163,16 @@ def wrapper(wrap: Wrapper, hyperlinks: bool = True, emphasis: bool = False, code
     takes_links = "hyperlinks" in inspect.signature(wrap).parameters
 
     def wrapped(text: str, width: int) -> list[str]:
+        addresses: list[str] = []
         if emphasis:
-            text = mark_emphasis(text)
+            text, addresses = mark_links(mark_emphasis(text))
         prepared, full = prepare(text, width) if hyperlinks else (text, {})
         if takes_links:
             lines = wrap(prepared, width, hyperlinks=hyperlinks, mark_code=True)  # type: ignore[call-arg]
         else:
             lines = wrap(prepared, width)
         if emphasis:
-            lines = style_emphasis(lines)
+            lines = link_style(style_emphasis(lines), addresses)
         if code:
             lines = mark_code(lines)
         return [linkify(line, full) for line in lines] if hyperlinks else lines

@@ -23,7 +23,7 @@ ON THE WEBSITE
 This file is also the help on magnacoda.dev, one page per section. Two kinds of comment mark what differs there, and the app ignores both:
   * A comment holding only the word cli, then a comment holding only /cli: what is between them is shown here but left off the website. Use it for keys and other things about this viewer.
   * A comment that starts with web: shows the rest of its text on the website only.
-References such as `docs starting` or the url-rules section become links on the website, so write them as usual.
+References such as `docs starting`, `help scan` or the url-rules section become links, in the help viewer and on the website, so write them as usual.
 
 KEEP IT COMPLETE
 This is the only help: commands have no --help of their own. If you add or rename a scan flag or a command, update the matching section below (tests check that every scan flag and every command is mentioned).

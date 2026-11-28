@@ -18,6 +18,7 @@ HOW IT IS READ
 - `?` typed alone at any question gives hints for it; at the scan questions, the most used options.
 - At the scan's options question, you can add options over several answers before starting.
 - On the review page, a ticked item says it's done: **Fixed**, **Checked by hand**.
+- In help, a mention of another section, such as the url-rules section or `docs starting`, is a link: `Tab`, then `Enter`.
 
 ## 0.1.10 - 2026-11-20
 

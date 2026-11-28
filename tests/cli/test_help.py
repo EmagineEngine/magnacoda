@@ -1,9 +1,12 @@
+import re
+
 import pytest
 from click.testing import CliRunner
 
 from magnacoda import documents, help_sections
 from magnacoda.cli import main
-from magnacoda.pager import Entry, Opening
+from magnacoda.pager import Entry, Opening, markdown
+from magnacoda.pager.screen import find_place
 
 SECTIONS = [
     "overview",
@@ -197,3 +200,22 @@ def test_a_file_that_cant_be_shown_says_why(tmp_path):
 def test_manual_is_another_name_for_docs():
     manual, docs = _run("manual", "starting"), _run("docs", "starting")
     assert manual.exit_code == 0 and manual.output == docs.output and "Starting" in manual.output
+
+
+def test_every_place_help_refers_to_is_a_section_so_its_link_goes_somewhere():
+    names, bodies = help_sections.load_help()
+    linked = help_sections.linked(names, bodies)
+    documents_by_name = {
+        name.lower(): entry for entry in documents.entries() for name in (entry.title, *entry.names)
+    }
+    places = [m.group(1) for body in linked.values() for m in re.finditer(r"\]\(pager:([^)]*)\)", body)]
+    assert len(places) > 10
+    for place in places:
+        document, _, section = place.partition("#")
+        if not document:
+            assert len(help_sections.section_matches(names, section)) == 1, place
+            continue
+        parsed = markdown.parse(documents_by_name[document].path.read_text(encoding="utf-8"))
+        assert find_place([name for name, _ in parsed.sections], parsed.outline, section)[0] is not None, (
+            place
+        )
