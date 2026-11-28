@@ -595,6 +595,11 @@ def mark_items_seen(ids: Iterable[str]) -> None:
 _TERM_LINE = re.compile(r"^(\s*[-*]\s+`[^`]+`(?:,\s*`[^`]+`)*)\s*$")
 
 
+def _deeper(notes: str) -> str:
+    """The notes' headings one level down, to sit under a version's own heading."""
+    return re.sub(r"^(#{3,5}) ", r"#\1 ", notes, flags=re.MULTILINE)
+
+
 def as_markdown(notes: str) -> str:
     """Release notes for the Markdown reader: a command's line (- `update`) ends in a line break, so
     its description stays on the line under it."""
@@ -627,7 +632,7 @@ def _update_notes(available: list[Update], fetch: Fetch | None) -> Entry | None:
         title, text = f"What's new in {found[0][0]}", as_markdown(found[0][1])
     else:
         title = f"What's new since {release_label(ours.installed)}"
-        text = "\n\n".join(f"### {version}\n\n{as_markdown(notes)}" for version, notes in found)
+        text = "\n\n".join(f"### {version}\n\n{as_markdown(_deeper(notes))}" for version, notes in found)
     return "", title, title, f"## {title}\n\n{text}"
 
 

@@ -7,20 +7,31 @@ HOW IT IS READ
   * Anything inside an HTML comment, like this one, is a note to editors. It is never shown.
   * "## X.Y.Z" starts the notes for that release (with its date, as in "## 0.4.0 - 2026-11-10", which the `news` list shows). Add a section, newest first, before tagging each release; a version without a section shows no notes and isn't announced.
   * Write for people who use *magnacoda*, not for developers: what they can do now, in plain words, one long line per paragraph. Terms and lists work as in help.md.
-  * Keep each entry to one short sentence, two at most. Leave the details to the manual and help.
+  * Keep each entry to one short sentence, two at most, about what it does for people. Leave the details to the manual and help.
+  * Under the version, a "### Theme" heading names what the release is about in a few words (the website's news list shows it after the version). Then "#### Group" headings, such as Scanning, Help and the docs, The review page, with the related entries together. CHANGELOG.md uses the same theme, groups and order.
 -->
 
 ## 0.1.11
 
+### Help where you need it
+
+#### Scanning
+
 - `login` saves your login to a site, so `scan --login` can scan pages behind it. `logout` deletes it.
-- In the help viewer, `w` opens the section you're reading on magnacoda.dev.
-- `search manual WORDS` opens the manual at the first place that has the words, and `help login` opens at that command.
-- `?` typed alone at any question gives hints for it; at the scan questions, the most used options.
 - At the scan's options question, you can add options over several answers before starting.
-- On the review page, a ticked item says it's done: **Fixed**, **Checked by hand**.
+- `?` typed alone at any question gives hints for it; at the scan questions, the most used options.
+
+#### Help and the docs
+
+- `search manual WORDS` opens the manual at the first place that has the words, and `help login` opens at that command.
 - In help, a mention of another section, such as the url-rules section or `docs starting`, is a link: `Tab`, then `Enter`.
+- In the help viewer, `w` opens the section you're reading on magnacoda.dev.
+
+#### The review page
+
+- A ticked item says it's done: **Fixed**, **Checked by hand**.
+- On a phone, each problem found is a card, with nothing to scroll sideways.
 - A data table wider than the window is no longer a problem to fix: the checklist asks a person to judge it, since WCAG lets a table scroll.
-- On a phone, the review page shows each problem found as a card, with nothing to scroll sideways.
 
 ## 0.1.10 - 2026-11-20
 

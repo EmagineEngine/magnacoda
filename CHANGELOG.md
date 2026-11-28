@@ -4,17 +4,25 @@ All notable changes to this project are documented in this file.
 
 ## [0.1.11]
 
-### Added
+### Help where you need it
 
-- `login` saves your login to a site, so `scan --login` can scan pages behind it. `logout` deletes it.
-- In the help viewer, `w` opens the section you're reading on magnacoda.dev.
-- `search DOC WORDS` opens a document at the first place that has the words; `help COMMAND` opens at that command.
-- `?` typed alone at any question gives hints for it; at the scan questions, the most used options.
-- At the scan's options question, you can add options over several answers before starting.
-- On the review page, a ticked item says it's done: **Fixed**, **Checked by hand**.
-- In help, a mention of another section, such as the url-rules section or `docs starting`, is a link: `Tab`, then `Enter`.
-- A data table wider than the window is no longer a problem to fix: the checklist asks a person to judge it, since WCAG lets a table scroll.
-- On a phone, the review page shows each problem found as a card, with nothing to scroll sideways.
+#### Scanning
+
+- For easier scanning of pages behind a login, `login` saves your login to a site, so `scan --login` can scan pages behind it. `logout` deletes it.
+- Building a custom scan is easier. At the scan's options question, you can add options over several answers before starting.
+- In-context help is available. `?` typed alone at any question gives hints for it; at the scan questions it shows the most used options.
+
+#### Help and the docs
+
+- Searching the docs is easier. Enter `search DOC WORDS` to open a document at the first place that has the words you typed; `help COMMAND` opens at that command.
+- Navigating the documentation is easier. A mention of another section, such as the url-rules section or `docs starting`, is a link: `Tab`, then `Enter`.
+- For easier reference, you can press `w` in the help viewer to open the same page on the magnacoda.dev website.
+
+#### The review page
+
+- Review page wording is clearer and interactive. A ticked item's wording says it's done: **Fixed**, **Checked by hand**.
+- The review page is more accessible. On a phone, it shows each problem found as a card, with nothing to scroll sideways.
+- The review page asks for human judgment on wide data tables. When a data table is wider than the window, the checklist asks a person to judge it, since WCAG lets a table scroll.
 
 ## [0.1.10] - 2026-11-20
 

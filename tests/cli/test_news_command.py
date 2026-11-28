@@ -147,12 +147,13 @@ def test_earlier_releases_are_listed_with_the_news_by_date_five_news_items_at_mo
 
 
 def test_notes_for_several_new_versions_are_one_item_newest_first(setup, monkeypatch):
-    _notes_online(monkeypatch, "## 0.6.0\n\nSix.\n\n## 0.5.0\n\nFive.\n\n## 0.4.0\n\nFour is out.\n")
+    six = "## 0.6.0\n\n### Theme\n\n#### Group\n\nSix.\n\n"
+    _notes_online(monkeypatch, six + "## 0.5.0\n\nFive.\n\n## 0.4.0\n\nFour is out.\n")
     setup(latest={"magnacoda": "0.6.0"}, notes_seen="0.4.0")
     _, (sections, *_) = _paged(monkeypatch)
-    assert sections[1] == (
+    assert sections[1] == (  # a release's own headings go a level down, under its version
         "What's new since 0.4.0",
-        "## What's new since 0.4.0\n\n### 0.6.0\n\nSix.\n\n### 0.5.0\n\nFive.",
+        "## What's new since 0.4.0\n\n### 0.6.0\n\n#### Theme\n\n##### Group\n\nSix.\n\n### 0.5.0\n\nFive.",
     )
 
 
