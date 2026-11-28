@@ -413,7 +413,7 @@ def _ask_options(typed_url: str, url: str, defaults: str) -> None:
         if gathered:  # always just above the question
             intro = "  So far: magnacoda " + shlex.join(savedcommand.redact(["scan", shown, *gathered]))
         typed = _ask(
-            "More options, or Enter to start the scan" if gathered else "Options",
+            "More options, Enter to scan, q to cancel" if gathered else "Options",
             intro=intro,
             keep_intro=bool(gathered),
             default="",

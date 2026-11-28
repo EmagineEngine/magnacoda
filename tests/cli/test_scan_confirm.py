@@ -75,7 +75,7 @@ def test_options_add_up_over_several_answers_and_enter_starts_the_scan(monkeypat
     text, seen = _scan(
         monkeypatch, tmp_path, answer="--level AAA\n--screen mobile\n--level A --quick\n--thorough\n"
     )
-    assert "So far: magnacoda scan example.com --level AAA" in text and "Enter to start the scan" in text
+    assert "So far: magnacoda scan example.com --level AAA" in text and "Enter to scan" in text
     assert len(seen) == 1 and (seen[0].level, seen[0].screen, seen[0].quick) == ("A", "mobile", False)
     assert history.read()[0].command == "scan https://example.com --screen mobile --level A --thorough"
 
@@ -105,7 +105,7 @@ def test_defaults_asks_before_dropping_the_options_so_far_and_help_keeps_them(mo
 def test_so_far_is_just_above_the_question_also_after_a_mistake_and_hints(monkeypatch, tmp_path):
     text, _ = _scan(monkeypatch, tmp_path, answer="--level AAA\n--nope\n?\n\n", raw=True)
     so_far = "  So far: magnacoda scan example.com --level AAA\n"
-    assert text.count(so_far + "More options, or Enter to start the scan") == 3
+    assert text.count(so_far + "More options, Enter to scan, q to cancel") == 3
 
 
 # A page scanned before: the question says so, and fav or recent lists that page's saved scans.
