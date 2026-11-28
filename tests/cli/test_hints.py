@@ -1,10 +1,9 @@
 """? typed alone at a question: hints, then the same question again (questions.py); at the scan
-questions, help's scan hints section."""
+options questions, help's scan hints section."""
 
 import re
 
 import click
-import pytest
 from click.testing import CliRunner
 
 from magnacoda import cli, questions
@@ -68,12 +67,11 @@ def _scan(monkeypatch, tmp_path, args, typed):
     return CliRunner().invoke(main, ["scan", *args], input=typed).output, seen
 
 
-@pytest.mark.parametrize(
-    "args, typed", [(["example.com"], "?\ndefaults\n"), ([], "?\nexample.com\ndefaults\n")]
-)
-def test_question_mark_at_a_scan_question_prints_the_scan_hints(monkeypatch, tmp_path, args, typed):
-    out, seen = _scan(monkeypatch, tmp_path, args, typed)
+def test_question_mark_gives_scan_hints_at_the_options_and_examples_at_the_address(monkeypatch, tmp_path):
+    out, seen = _scan(monkeypatch, tmp_path, ["example.com"], "?\ndefaults\n")
     assert scan_hints() in out and seen
+    out, seen = _scan(monkeypatch, tmp_path, [], "?\nexample.com\ndefaults\n")
+    assert "such as example.com, example.com/about," in out and scan_hints() not in out and seen
 
 
 def test_an_address_with_a_question_mark_is_scanned(monkeypatch, tmp_path):

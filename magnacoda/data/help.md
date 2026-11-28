@@ -195,7 +195,7 @@ From inside the shell:
 - `scan example.com`
   Shows the defaults and asks for options, which add up over several answers. Type them, or `defaults`. `Enter` cancels. Scanned it before? Type `recent` or `fav` for its saved scans.
 - `?`
-  At these questions, lists the most used options, as the next section does.
+  At the address, gives examples of one. At the options, lists the most used ones, as the next section does.
 - `q`, `clear`
   Cancel at any question, as `Ctrl+C` does.
 

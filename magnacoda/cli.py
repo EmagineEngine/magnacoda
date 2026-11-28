@@ -237,12 +237,24 @@ def _ask_address() -> str:
     groups = _start_groups()
     words = _group_words(groups)
     _say_cancel_hint(ctx)
-    choices = ", ".join(["?", "an address", *(group.key for group in groups), "wizard", "help"])
-    # Short lines, so nothing wraps in an 80-column window, and the prompt stays at the left.
+    keys = [group.key for group in groups]
+    choices = ", ".join(["?", "an address", *keys, "wizard", "help"])
+    # Short lines, so nothing wraps in an 80-column window, and the prompt stays at the left. Only the
+    # address here: the options have their own question once it is given.
     about = (
-        "Scan a page. Options can follow its address, as in example.com --option.\n"
+        "Scan a page: type its address, such as example.com or example.com/about.\n"
         f"You can type: {choices}. Enter cancels."
     )
+    saved = f"{' or '.join(keys)} to pick a saved scan, or " if keys else ""
+
+    def hints() -> str:
+        return (
+            "Type the page's address, such as example.com, example.com/about,\n"
+            "www.example.com/contact or localhost:3000. https:// is added for you.\n"
+            f"Or type {saved}wizard to be asked step by step.\n"
+            "Enter, q or Ctrl+C cancels."
+        )
+
     intro: str | None = about
     while True:
         typed = _ask(
@@ -251,7 +263,7 @@ def _ask_address() -> str:
             default="",
             show_default=False,
             value_proc=_nonempty_or_cancel,
-            hints=scan_hints,
+            hints=hints,
         )
         intro = None
         word = " ".join(typed.lower().split())
@@ -276,7 +288,7 @@ def _ask_address() -> str:
             _echo("The quotes don't match. Type the page to scan, then any options.")
             continue
         if tokens[0].startswith("-"):
-            _echo("Start with the page to scan, as in example.com --option.")
+            _echo("First the page to scan, such as example.com. Options come next.")
             continue
         if "--option" in tokens:
             _echo("--option stands for any of the scan options. To see them, type help.")

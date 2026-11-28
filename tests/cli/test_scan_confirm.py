@@ -237,7 +237,7 @@ def test_a_wrong_option_is_explained_and_asked_again(monkeypatch, tmp_path):
     result, text, seen = _prompt(monkeypatch, tmp_path, "example.com --option\n\n")
     assert "stands for any of the scan options" in text and seen == [] and result.exit_code == 130
     _, text, _ = _prompt(monkeypatch, tmp_path, "--screen mobile\nexample.com\ndefaults\n")
-    assert "Start with the page to scan" in text
+    assert "First the page to scan, such as example.com" in text
 
 
 def test_a_group_word_opens_its_list_and_a_number_repeats_that_scan(monkeypatch, tmp_path):

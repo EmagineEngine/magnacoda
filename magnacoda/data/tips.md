@@ -15,7 +15,7 @@ HOW IT IS READ
 - Using a screen reader? Type `screenreader on`, so text arrives all at once and help prints instead of paging.
 - Type `help`, then press g and type a section's number or name to go straight to it.
 - In the help viewer, `/` searches all of it, not just the section showing.
-- Not sure what a question wants? Type ? and press Enter for hints. At the scan questions, ? lists the most used options.
+- Not sure what a question wants? Type ? and press Enter for hints. At the scan's options question, ? lists the most used ones.
 - You can type just example.com or localhost:3000 as the page to scan: *magnacoda* fills in https:// or http:// (see the url-rules section of help).
 - `docs` shows the whole manual, one section at a time; `docs scan` opens it at the scan options.
 - `review` lists the scans you saved in this folder; pick one by number to review it in your browser, with its pictures and boxes to tick.
