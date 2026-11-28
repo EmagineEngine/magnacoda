@@ -239,4 +239,4 @@ Accessibility tools depend on moving parts (new WCAG versions, axe-core releases
 
 ### About the name
 
-*magna* is Latin for "great," and a *coda* is the passage that brings a piece of music to its close. Accessibility is part of what makes code finished, and great: *magnacoda*.
+*magna* is Latin for "great," and a *coda* is the passage that brings a piece of music to its close. The name began with the Magna Carta, the charter of 1215 remembered as a first step toward rights that belong to everyone. Access to the web is one of those rights today. Accessibility is part of what makes code finished, and great: *magnacoda*.
