@@ -283,7 +283,7 @@ Type any of these on one line, as in --level AAA --screen both.
 - `--wait-for-selector TEXT` Wait until this CSS selector appears.
 - `--ignore-https-errors` Accept an invalid certificate.
 
-For the rest, and more about each one, type help.
+Type help for more.
 
 ## advanced
 
