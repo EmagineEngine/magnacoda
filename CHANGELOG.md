@@ -150,7 +150,7 @@ All notable changes to this project are documented in this file.
 
 ## [0.1.2] - 2026-11-01
 
-### A smoother start, and AI that works with your agent
+### A smoother start, and smarter AI
 
 #### Added
 

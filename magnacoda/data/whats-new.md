@@ -120,7 +120,7 @@ HOW IT IS READ
 
 ## 0.1.2 - 2026-11-01
 
-### A smoother start, and AI that works with your agent
+### A smoother start, and smarter AI
 
 - `setup`
   Offered the first time you open *magnacoda*, and it then offers to start the wizard.
