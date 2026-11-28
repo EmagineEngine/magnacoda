@@ -16,7 +16,7 @@ make install-dev   # pip install -e ".[dev]" + playwright install chromium
 
 ```bash
 magnacoda scan https://example.com                     # terminal output
-magnacoda scan https://example.com -o results.json     # the JSON results in a file too (-o - prints them instead)
+magnacoda scan https://example.com -o results.json     # the JSON results in a file too (-o - prints the JSON instead)
 magnacoda scan https://example.com --ai explain        # top-10 explanations (needs API key)
 magnacoda scan https://example.com --fail-on serious   # CI-style exit-code gating
 ```
@@ -41,7 +41,7 @@ make check-wheel      # build the wheel and try the installed copy
 
 GitHub is *magnacoda*'s home, for its issues, pull requests and releases. Every pull request runs the same checks (lint, tests, the wheel check) through the Makefile.
 
-Keep pull requests focused. Run `make lint test check-wheel` before opening one.
+Keep pull requests focused. Run `make lint test check-wheel` before opening a pull request.
 
 Pull requests come from people. Using AI tools while you work is fine, but you send the pull request yourself, you've read and understood every line, and you can answer questions about it. Pull requests opened by bots or AI agents on their own are closed without review.
 
@@ -54,7 +54,7 @@ By sending a contribution to *magnacoda* (code, documentation, tests or anything
 - **The licensor may also license it in other ways.** You also give Phillip E. Honstein dba EmagineEngine.com, and anyone *magnacoda* is later transferred to, a perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to use, copy, change, distribute and sublicense your contribution, and to license it under other terms, including commercial ones. If your contribution is covered by a patent of yours, that license includes the patent rights needed to use it.
 - **You keep your copyright.** This is a license, not a transfer, so you may still use your contribution in any way you like.
 
-To confirm, add a sign-off line to each commit (`git commit -s`, which adds `Signed-off-by: Your Name <email>`). A contribution without one can't be merged.
+To confirm, add a sign-off line to each commit (`git commit -s`, which adds `Signed-off-by: Your Name <email>`). A contribution without a sign-off can't be merged.
 
 ## Documentation style
 
@@ -70,8 +70,8 @@ Scans are saved in `magnacoda-scans` in Documents, and this repository ignores t
 
 ## Changing the code
 
-- **Help:** everything `help` shows is in `magnacoda/data/help.md`. When you add, rename or remove a `scan` option or a command, update it too, since `tests/cli/test_help.py` fails if one is missing.
+- **Help:** everything `help` shows is in `magnacoda/data/help.md`. When you add, rename or remove a `scan` option or a command, update help.md too, since `tests/cli/test_help.py` fails if an option or command is missing.
 - **Tips:** the shell shows one tip per start, from the `- ` items of `magnacoda/data/tips.md`. Keep the wizard tip first and the "how to turn tips off" tip last; a test checks both.
 - **Page tests:** each test of a page in `magnacoda/browser/` has a test page in `tests/fixtures/pages/`, and anything that changes the page runs inside `blocked()` in `browser/blocking.py`, so nothing reaches the site.
-- **Fix templates:** offline fixes are registered in `magnacoda/findings/fix_templates.py` with `@_register("axe-rule-id")`. Add one only when it can say something more concrete than the generic fix.
-- **Add-ons:** to write one, see [Writing add-ons](docs/add-ons.md). It doesn't need a pull request.
+- **Fix templates:** offline fixes are registered in `magnacoda/findings/fix_templates.py` with `@_register("axe-rule-id")`. Add a template only when it can say something more concrete than the generic fix.
+- **Add-ons:** to write an add-on, see [Writing add-ons](docs/add-ons.md). It doesn't need a pull request.

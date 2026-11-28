@@ -114,7 +114,7 @@ If something happens that *magnacoda* didn't expect, you see one short message a
 
 <!-- cli -->To open a page this one mentions, such as `docs starting`, press `o`, type it and press `Enter`. For other commands, first press `q` or `Esc` to close the help viewer.<!-- /cli -->
 
-**Your own colors.** Add themes to `pager-colors.ini`, in the same folder as `preferences.ini`, and they appear under `c` after the built-in ones:
+**Your own colors.** Add themes to `pager-colors.ini`, in the same folder as `preferences.ini`, and they appear under `c` after the built-in themes:
 
 ```ini
 [slate]
@@ -129,15 +129,15 @@ Colors are `#rrggbb`. The text and the accent need a contrast of at least 7:1 ag
 
 ### Scan options
 
-Every option for `scan`, with more than `help scan` has room for. Type them after the address: `scan example.com --screen both` in the shell, or `magnacoda scan example.com --screen both` from the command line. The rarely needed ones are in [Advanced scan options](#advanced-scan-options).
+Every option for `scan`, with more than `help scan` has room for. Type options after the address: `scan example.com --screen both` in the shell, or `magnacoda scan example.com --screen both` from the command line. The rarely needed options are in [Advanced scan options](#advanced-scan-options).
 
-**With only an address, or none.** `scan` on its own asks for the page, and you can type options after it, as in `example.com --screen mobile`. At that first question, type `recent` (or `fav`, with the favorites add-on) to pick an earlier scan by number, `wizard` to choose step by step, or `help` for the options. A group of more than 12 entries isn't printed; type `view` to read it in the viewer, then its number. `Enter` cancels. With only a page, typed there or as `scan example.com`, it shows the defaults and asks for options. Type them, or `defaults`, or press `Enter` to cancel, so nothing runs until you answer. Options add up over as many answers as you like, a later choice replacing an earlier one; they can be typed in any case and without their dashes, as in `level aaa`. Once you've typed some, `Enter` starts the scan, and `defaults` asks before dropping them. If you've scanned the page before with other settings, it says so, and `recent` or `fav` lists that page's saved scans to pick by number. `q`, `clear` or `Ctrl+C` cancels at any question. There's no question when you give an option, with `-y`, or in scripts and CI; to turn it off, set `confirm = off` under `[scan]` in `preferences.ini`.
+**With only an address, or none.** `scan` on its own asks for the page, with examples of an address. At that first question, type `recent` (or `fav`, with the favorites add-on) to pick an earlier scan by number, `wizard` to choose step by step, or `help` for the options. A group of more than 12 entries isn't printed; type `view` to read it in the viewer, then its number. `Enter` cancels. With only a page, typed there or as `scan example.com`, it shows the defaults and asks for options. Type one or more options, or `defaults`, or press `Enter` to cancel, so nothing runs until you answer. Options add up over as many answers as you like, a later choice replacing an earlier one; they can be typed in any case and without their dashes, as in `level aaa`. Once you've typed some, `Enter` starts the scan, and `defaults` asks before dropping them. If you've scanned the page before with other settings, it says so, and `recent` or `fav` lists that page's saved scans to pick by number. `q`, `clear` or `Ctrl+C` cancels at any question. There's no question when you give an option, with `-y`, or in scripts and CI; to turn it off, set `confirm = off` under `[scan]` in `preferences.ini`.
 
 The address can be short, such as `example.com` or `localhost:3000`; see [URL rules](#url-rules).
 
 #### What to check
 
-- **`--level [A|AA|AAA]`**: the WCAG conformance level. Default: AA, the one most laws and organizations ask for.
+- **`--level [A|AA|AAA]`**: the WCAG conformance level. Default: AA, the level most laws and organizations ask for.
 - **`--wcag-version [2.0|2.1|2.2]`**: the WCAG version to test against. Default: 2.2. Some laws and contracts still name 2.1.
 - **`--screen [desktop|mobile|both]`**: scan as a desktop (the default) or as a phone. Mobile uses a Pixel 8 Pro profile: small screen, touch, mobile user-agent. `both` scans desktop, then mobile, into one scan, marking problems found on only one; see [Mobile and desktop](#mobile-and-desktop). Dark mode is checked on every scan, in seconds; see [Light and dark mode](#light-and-dark-mode).
 - **`--quick`, `--thorough`**: `--quick` leaves out the slowest tests that use the page (watching for moving content, hovering, clicking, single keys), about 10 seconds a scan, and the checklist leaves those checks to you. `--thorough` runs them. Default: the `quick` setting under `[scan]` in `preferences.ini` (off).
@@ -219,10 +219,10 @@ When *magnacoda* creates the scans folder it also puts a `.gitignore` containing
 
 ### Reviewing and rechecking
 
-`review` lists the scans in your scans folder (or `review FOLDER` for another one), newest first, with how far along each checklist is. Pick one by number and it opens in your browser, in one tab:
+`review` lists the scans in your scans folder (or `review FOLDER` for another folder), newest first, with how far along each checklist is. Pick a scan by number and it opens in your browser, in one tab:
 
 - **The findings,** with what the scan found, counts by severity, the failing rules and where they are, the top 10 explained and the suggested fixes, with severity colors.
-- **The checklist,** below them, with each page element's screenshot and a real checkbox to tick. Ticking saves straight into the scan's `checklist.md`, so the same ticks show up in a Markdown editor, and the other way round.
+- **The checklist,** below the findings, with each page element's screenshot and a real checkbox to tick. Ticking saves straight into the scan's `checklist.md`, so the same ticks show up in a Markdown editor, and the other way round.
 - **Both start closed,** so the page opens as an overview: each line says what's inside, such as how many items are checked. Click one to open it.
 - **For a scan with several variants,** links at the top switch between them (Desktop · light, Mobile · dark and so on); each has its own ticks.
 
@@ -240,7 +240,7 @@ Press the page's **Done** button when you've finished (or `Ctrl+C` in the termin
 
 ### Fix suggestions
 
-Every finding gets a fix suggestion. Without AI, they come from offline templates, one per rule, so every finding has one. With `--ai explain` or `--ai semantic`, the top 10 findings get context-specific, Claude-written corrected snippets instead, bundled into the same AI call at no extra cost; the rest keep the offline ones.
+Every finding gets a fix suggestion. Without AI, fix suggestions come from offline templates, one per rule, so every finding has a suggestion. With `--ai explain` or `--ai semantic`, the top 10 findings get context-specific, Claude-written corrected snippets instead, bundled into the same AI call at no extra cost; the rest keep the offline ones.
 
 Findings that need the exact same fix (several elements sharing one CSS class, for example) are combined into one entry rather than repeated for each element.
 
@@ -315,7 +315,7 @@ Automated testing settles some WCAG criteria well: whether an image has alt text
 
 Other criteria are about meaning, and those need a person. A tool can see that alt text exists, but not whether it describes the image. It can trace where the focus goes, but not whether that order makes sense, and it can collect the error messages, but not judge whether they help. That's why accessibility audits combine automated testing with manual review, and why conformance is judged by people.
 
-So each checklist covers every criterion in scope (55 at WCAG 2.2 Level AA; 31 at Level A, 86 at AAA) and marks each one as failed, passed, or still needing a person. Those that need a person are sorted by where to start: relevant to this page (from features *magnacoda* detected), check on every page, depends on your site or user flows, and probably not applicable.
+So each checklist covers every criterion in scope (55 at WCAG 2.2 Level AA; 31 at Level A, 86 at AAA) and marks each criterion as failed, passed, or still needing a person. Those that need a person are sorted by where to start: relevant to this page (from features *magnacoda* detected), check on every page, depends on your site or user flows, and probably not applicable.
 
 For example, in one scan of a small site's home page (WCAG 2.2 Level AA, desktop, light), 24 of the 55 criteria were checked automatically, 8 of them by *magnacoda*'s own tests (`Tab`, the layout zoomed in, the form fields). 1 failed (text contrast), 19 passed and 4 had nothing to check, each with a note on what to look at by hand, since passing an automated check rarely settles a criterion completely. 6 about audio and video didn't apply, as the page has none. The other 25 were left for a person, sorted into 7 relevant to this page, 7 to check on every page, 7 that depend on the site, and 4 probably not applicable.
 
@@ -372,7 +372,7 @@ Sites that only switch themes with a button on the page (no `prefers-color-schem
 
 ## How do I keep track?
 
-*magnacoda* remembers your recent scans, keeps the ones you run often as [favorites](#favorites), and lets you know when there's a new version or news.
+*magnacoda* remembers your recent scans, keeps the scans you run often as [favorites](#favorites), and lets you know when there's a new version or news.
 
 ### History
 
@@ -380,15 +380,15 @@ Sites that only switch themes with a button on the page (no `prefers-color-schem
 
 - **`history.md`**: every scan that actually runs, whether from the wizard, the shell or the command line, newest first. The oldest entries are dropped beyond the limit.
 
-In the wizard, type `recent` to run one of them again, or answer yes to "Change anything?" to use its settings on another page. And when you scan an address you've scanned before, *magnacoda* says so, and `recent` or `fav` lists its saved scans.
+In the wizard, type `recent` to run a recent scan again, or answer yes to "Change anything?" to use its settings on another page. And when you scan an address you've scanned before, *magnacoda* says so, and `recent` or `fav` lists its saved scans.
 
 The values of `--cookie` and `--extra-http-header` are never stored. The history holds the URLs you scan, so on Linux and macOS it's readable only by you. See [SECURITY.md](../SECURITY.md).
 
 ### Favorites
 
-Save the scans you run often, and start them again from the wizard. At the end of the wizard, answer yes to "Save this as a favorite?" and give it a name. At the start of the wizard, type `fav` to list them by name, then pick one to run it again. To change just the URL, answer yes to "Change anything?". If you change its settings, *magnacoda* offers to update the favorite.
+Save the scans you run often, and start them again from the wizard. At the end of the wizard, answer yes to "Save this as a favorite?" and give it a name. At the start of the wizard, type `fav` to list your favorites by name, then pick a favorite to run it again. To change just the URL, answer yes to "Change anything?". If you change its settings, *magnacoda* offers to update the favorite.
 
-- **`favorites`** lists them, numbered, with their commands. Type a number to run one, or `help` for more. **`favorites delete NUMBER`** deletes one after asking (you can give its name instead, in quotes if it has spaces; add `--yes` to skip the question). `fav` and `favs` are short forms, as in `fav delete 2`.
+- **`favorites`** lists your favorites, numbered, with their commands. Type a number to run that favorite, or `help` for more. **`favorites delete NUMBER`** deletes a favorite after asking (you can give its name instead, in quotes if it has spaces; add `--yes` to skip the question). `fav` and `favs` are short forms, as in `fav delete 2`.
 - They are kept in **`favorites.md`**, next to `history.md`, and you can edit that file by hand.
 
 ### Updates and news
@@ -401,9 +401,9 @@ Once a day, when you use *magnacoda* in a terminal, it quietly checks two places
 
 **What you'll notice:** nothing, unless there's news. The check never delays the shell; if there's no connection, or a site doesn't answer, it silently tries again the next day. The daily check never runs in CI, in scripts, or when output is redirected (`news` and `update` check when you run them yourself, except in CI), and news never appears in saved scans.
 
-**Turning it off:** set `check = off` under `[news]` in `preferences.ini` (see [Settings](#settings)), or set the environment variable `MAGNACODA_NEWS=off`. `news` then shows only what's new in this version and earlier ones, and `update` still checks when you run it, since you asked.
+**Turning it off:** set `check = off` under `[news]` in `preferences.ini` (see [Settings](#settings)), or set the environment variable `MAGNACODA_NEWS=off`. `news` then shows only what's new in this version and earlier versions, and `update` still checks when you run it, since you asked.
 
-**How `update` works:** it shows the versions it found, what's new in them (read from *magnacoda*'s repository on GitHub, the same ordinary request as above), and the exact commands it will run, and asks first. If you installed *magnacoda* with uv, pipx, or pip in a virtual environment, it runs them, then closes *magnacoda* so you can start the new version. If you had downloaded Chromium (with `setup`), it also downloads the one the new version needs, which is quick when nothing changed. On Windows, a running program can't replace itself, so the update opens in a new window and starts once *magnacoda* has closed. For any other kind of install, it shows the command to run yourself.
+**How `update` works:** it shows the versions it found, what's new in each (read from *magnacoda*'s repository on GitHub, the same ordinary request as above), and the exact commands it will run, and asks first. If you installed *magnacoda* with uv, pipx, or pip in a virtual environment, it runs them, then closes *magnacoda* so you can start the new version. If you had downloaded Chromium (with `setup`), it also downloads the one the new version needs, which is quick when nothing changed. On Windows, a running program can't replace itself, so the update opens in a new window and starts once *magnacoda* has closed. For any other kind of install, it shows the command to run yourself.
 
 ## AI and automation
 
@@ -547,7 +547,7 @@ AI can work with *magnacoda* in both directions. Your AI coding agent can run *m
 
    *magnacoda* tests the page, then asks the AI whether the alt text describes each image, whether each link's text makes sense on its own, and whether the headings outline the page. `--yes` gives your consent in advance, since the agent can't answer the question. `-o -` prints the results as JSON for the agent to read (a lone `-` means the screen rather than a file), and the scan's last lines say which folder it was saved in.
 
-3. **The agent fixes what it can.** Findings marked `"source": "claude-semantic"` came from the AI. They're suggestions, so a careful agent weighs them rather than taking each one as fact.
+3. **The agent fixes what it can.** Findings marked `"source": "claude-semantic"` came from the AI. They're suggestions, so a careful agent weighs them rather than taking each suggestion as fact.
 
 4. **The agent rechecks.** `magnacoda recheck` with the scan's folder tests those problems again, in seconds, and ticks the confirmed fixes in the checklist. It leaves the AI's suggestions for you. With no person at the keyboard, each scan can be rechecked three times, so an agent can't go round in circles.
 
@@ -567,7 +567,7 @@ Each scan with `--ai semantic` makes two requests to the AI, which count toward 
 
 *As of October 2026; these tools change quickly, and corrections are welcome. Product names are trademarks of their owners, and magnacoda isn't affiliated with any of them.*
 
-Many good tools test accessibility. Here is how *magnacoda* relates to the best-known ones and to its closest neighbors.
+Many good tools test accessibility. Here is how *magnacoda* relates to the best-known tools and to its closest neighbors.
 
 **Open source**
 

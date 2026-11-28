@@ -8,16 +8,16 @@
 
 Other packages can extend *magnacoda* without changing it. An add-on registers an entry point in the `magnacoda.plugins` group, pointing at a module (or another object) with `PLUGIN_API = 2` and any of these hooks:
 
-- `register_commands(group)`: add Click commands. They work in the shell too, and can't replace a built-in command. The shell banner and `about` list them; `hidden=True` leaves one out.
+- `register_commands(group)`: add Click commands. They work in the shell too, and can't replace a built-in command. The shell banner and `about` list them; `hidden=True` leaves a command out.
 - `wizard_start_options()`: return a list of `StartGroup(title, [(label, command), ...], word="...")`. The wizard's first question offers each group by its `word`. Keep labels short; commands use the stored form (`scan URL ...`).
 - `wizard_before_run(scan)`: called with the wizard's finished `SavedScan`, before "Run this scan now?" It may ask its own questions.
 - `after_scan(report)`: called with each finished `ScanReport`.
-- `help_text()`: return Markdown in the format of `magnacoda/data/help.md`. Its sections come after *magnacoda*'s own; one with a name *magnacoda* already uses is skipped. It's called each time help opens. *magnacoda* marks each of its sections as an add-on's, with "(add-on)" after the name in the section list (typing the name alone still finds it) and a line under the section's title naming the add-on, its version and its author, from its package information.
+- `help_text()`: return Markdown in the format of `magnacoda/data/help.md`. Its sections come after *magnacoda*'s own; a section with a name *magnacoda* already uses is skipped. It's called each time help opens. *magnacoda* marks each of its sections as an add-on's, with "(add-on)" after the name in the section list (typing the name alone still finds it) and a line under the section's title naming the add-on, its version and its author, from its package information.
 
 When something goes wrong:
 
 - An add-on that fails to load, has a different `PLUGIN_API`, or raises in a hook gets one warning and is ignored. Ctrl+C in its questions still cancels.
-- `MAGNACODA_PLUGINS=off` or `magnacoda --no-addons` skips every add-on, for troubleshooting. `about` lists the ones that loaded.
+- `MAGNACODA_PLUGINS=off` or `magnacoda --no-addons` skips every add-on, for troubleshooting. `about` lists the add-ons that loaded.
 
 ## What an add-on may use
 
@@ -47,7 +47,7 @@ example-addon/
   tests/
 ```
 
-`plugin.py` can be as small as this one, which rings the terminal's bell when a scan finishes:
+`plugin.py` can be as small as this example, which rings the terminal's bell when a scan finishes:
 
 ```python
 from magnacoda.findings.models import ScanReport
@@ -77,7 +77,7 @@ example = "example_addon.plugin"
 
 Where an add-on keeps its files:
 
-- **Data it saves for the user:** in `userdir.config_dir()`, under file names that start with the add-on's name. Save them with `userdir.write_private()`.
+- **Data it saves for the user:** in `userdir.config_dir()`, under file names that start with the add-on's name. Save the files with `userdir.write_private()`.
 - **Settings:** in its own section of `preferences.ini` (see "Settings" below).
 - **Its help:** in a Markdown file in its own package, read when `help_text()` is called:
 
@@ -107,7 +107,7 @@ limit = preferences.addon_value(SECTION, "max")  # adds the section if missing; 
 
 ## Questions
 
-- Every question has a blank line above it (above its explanation, when it has one) and one after the answer, never two in a row.
+- Every question has a blank line above it (above its explanation, if any) and one after the answer, never two in a row.
 - Ask with `questions.ask(...)` or `questions.ask_yes_no(...)`, never with `click.prompt` or `click.confirm` directly.
 - An add-on that prints its own text calls `questions.printed(message)` afterwards, so the spacing stays right.
 - `tests/unit/test_questions.py` checks the rule.

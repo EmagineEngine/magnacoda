@@ -35,8 +35,8 @@ This is the only help: commands have no --help of their own. If you add or renam
 
 - Open a terminal and run *magnacoda* with no arguments to start an interactive shell. Let the **wizard** ask a few plain-language questions and build the scan for you. To learn how to open a terminal on your computer, type `docs starting`.
 - Or scan a page directly from the command line with `magnacoda scan URL [OPTIONS]`. The URL can be short, such as example.com or localhost:3000: *magnacoda* fills in the rest.
-- To use the AI tiers you can provide your own Anthropic API key (`setup` can save one for you), or use Claude Code if it is installed and logged into your Claude subscription.
-- AI works with *magnacoda* both ways: your AI coding agent can run it, and it can use AI itself. To see both in one round of work on a page, type `docs full example`.
+- To use the AI tiers you can provide your own Anthropic API key (`setup` can save the key for you), or use Claude Code if it is installed and logged into your Claude subscription.
+- AI works with *magnacoda* both ways: your AI coding agent can run *magnacoda*, and *magnacoda* can use AI itself. To see both in one round of work on a page, type `docs full example`.
 
 <!-- cli -->In the help viewer, press `g` to **go** to a section, or `Space` to go to the next page and learn about the **wizard**.
 
@@ -52,7 +52,7 @@ The wizard asks for the page's address, then a few questions: the WCAG level, AI
 
 Before scanning, the wizard shows the full command it built, so you can learn the options over time. It also estimates how long the scan will take and offers settings that make it faster, or asks whether to start when there are none to offer. Nothing runs until you say so.
 
-Next time, the wizard will ask whether to start a new scan or a recent one. If you type recent, you can pick a scan by number to run it again, or answer yes to "Change anything?" to use it on a new address.
+Next time, the wizard will ask whether to start a new scan or a recent scan. If you type recent, you can pick a scan by number to run it again, or answer yes to "Change anything?" to use it on a new address.
 
 ## url-rules
 
@@ -67,7 +67,7 @@ When you type the URL, *magnacoda* fills in https:// or http:// if you omit it, 
 - `localhost:3000`
   Local addresses are recast as http:// addresses. Examples are localhost, 127.0.0.1, home or office network addresses such as 192.168.1.20, and names ending in .localhost, .local or .test.
 - `mysite`
-  A one-word name, such as one that you have added to your computer's *hosts* file, becomes http://mysite, if a computer by that name is found. Otherwise *magnacoda* will report that no computer was found, under the assumption that it was a mistyped command; you can force the scan by typing http://mysite.
+  A one-word name, such as a name you have added to your computer's *hosts* file, becomes http://mysite, if a computer by that name is found. Otherwise *magnacoda* will report that no computer was found, under the assumption that it was a mistyped command; you can force the scan by typing http://mysite.
 - `mysite:8080`
   A one-word name with a port always gets recast as http://mysite:8080.
 - `FILENAME.md`
@@ -98,12 +98,12 @@ The commands and options sections list what's available.
 
 The shell is *magnacoda*'s REPL (read-eval-print loop). To start it, type `magnacoda` on its own; then you type commands without `magnacoda` in front, as often as you like.
 
-When the shell starts, it says which version you have, and any news or updates. Type `menu` for the list of commands. The first time in a session, a short tip comes under it, a different one each session. You can turn tips off with `tips = off` under `[display]` in preferences.ini.
+When the shell starts, it says which version you have, and any news or updates. Type `menu` for the list of commands. The first time in a session, a short tip appears below the commands, a different tip each session. You can turn tips off with `tips = off` under `[display]` in preferences.ini.
 
 - `wizard`, `scan`, `help`
   Commands are single words, and capitalization doesn't matter, so `help` and `Help` both work.
 - `--screen mobile`
-  Options start with dashes and fine-tune a command, mostly scan, as in `scan example.com --screen mobile`. The scan section lists them all.
+  Options start with dashes and fine-tune a command, mostly scan, as in `scan example.com --screen mobile`. The scan section lists all of the options.
 - `?`
   At any question, gives hints for it, then asks again. At the *magnacoda* prompt, it (playfully) offers a way forward.
 - `q`, `Ctrl+C`, `clear`
@@ -126,13 +126,13 @@ Like an old terminal printer, the shell never erases anything. Each command's ou
 - `setup`
   Install the Playwright Chromium browser and choose how the AI tiers run: with your Claude plan through Claude Code, or with an Anthropic API key, which it can save for you. To delete a saved key later, type `setup --forget-key`.
 - `shortcut`, `shortcut remove`
-  Add a shortcut to your app menu (on Windows, the Start menu, where `Ctrl+Alt+M` opens it too; on macOS, Applications), your desktop, or both. `uninstall` removes them too.
+  Add a shortcut to your app menu (on Windows, the Start menu, where `Ctrl+Alt+M` opens it too; on macOS, Applications), your desktop, or both. `uninstall` removes the shortcuts too.
 - `screenreader on`, `screenreader off`
-  With a screen reader, `on` turns off what reads poorly with one: text typed out a little at a time, the spinner and paging. `off` turns them back on, and `screenreader` alone says which are on.
+  With a screen reader, `on` turns off what reads poorly with a screen reader: text typed out a little at a time, the spinner and paging. `off` turns those back on, and `screenreader` alone says which are on.
 - `errors`, `errors on`, `errors off`
   When something goes wrong that *magnacoda* didn't expect, you see one short message and the details are saved. `errors` shows them. To report a problem, go to magnacoda.dev/contact (in the shell, `details` does the same as `errors`). Cookie and header values are left out. `errors on` shows the details as it happens too, and `errors off` goes back to the short message. It sets `show_errors` under `[display]` in `preferences.ini`, and `MAGNACODA_DEBUG` set in your shell does the same for one run.
 - `review [FOLDER] [--no-browser]`
-  List your saved scans, newest first, so you can pick one by number and review it in your browser. To look in another folder, add its name; to read it in the help viewer instead of your browser, add `--no-browser` (it also opens there when there's no browser). The help viewer only shows it; to tick items, use your browser or a Markdown editor. For more, type `docs reviewing`.
+  List your saved scans, newest first, so you can pick a scan by number and review it in your browser. To look in another folder, add the folder's name; to read the checklist in the help viewer instead of your browser, add `--no-browser` (the checklist also opens there when there's no browser). The help viewer only shows the checklist; to tick items, use your browser or a Markdown editor. For more, type `docs reviewing`.
 - `recheck [FOLDER]`
   Once you've fixed some problems, pick the scan, as with review, and *magnacoda* tests just those problems again, in a few seconds. Each fix it confirms is ticked in the checklist. To recheck one scan without choosing, give its folder. For more, type `docs reviewing`.
 - `login URL`
@@ -140,9 +140,9 @@ Like an old terminal printer, the shell never erases anything. Each command's ou
 - `logout`, `logout SITE`, `logout all`
   Delete a saved login. It can first open the site so you can sign out there too.
 - `news`, `news 2`
-  Show available updates and the news about *magnacoda*, numbered, starting with what's new in a newer version or in this one, then earlier versions and the news by date. To read an item, type its number and press Enter, or add it to the command. When there's something new, your first shell of the day mentions it: a newer version every day until you install it, news on up to three days.
+  Show available updates and the news about *magnacoda*, numbered, starting with what's new in a newer version or in this one, then earlier versions and the news by date. To read an item, type its number and press Enter, or add the number to the command. When there's something new, your first shell of the day mentions it: a newer version every day until you install it, news on up to three days.
 - `update`
-  Update *magnacoda*, and any add-ons published on PyPI, to the latest version. It shows you what's new and what it will run, and asks first (`update --yes` doesn't ask). When one is waiting, leaving the shell offers it, once a day. For more, type `docs updates`.
+  Update *magnacoda*, and any add-ons published on PyPI, to the latest version. It shows you what's new and what it will run, and asks first (`update --yes` doesn't ask). When an update is waiting, leaving the shell offers it, once a day. For more, type `docs updates`.
 - `uninstall`
   Remove *magnacoda* and its shortcuts. It asks first, and asks whether to delete your settings, Chromium and saved scans too. The uninstall section tells you more.
 - `about`
@@ -156,7 +156,7 @@ Like an old terminal printer, the shell never erases anything. Each command's ou
 - `view FILE`, `view FILE NAME`
   Read any Markdown or text file in the help viewer, such as a scan's `checklist.md`. Add a section's name to open it there. The documents that come with *magnacoda*, such as `CONTRIBUTING.md`, open from any folder.
 - `search DOC WORDS`, `search WORDS`
-  Open a document at the first place that has the words, such as `search manual playwright`; `n` and `p` go through the rest. Without a document's name, it lists them to pick one.
+  Open a document at the first place that has the words, such as `search manual playwright`; `n` and `p` go through the rest. Without a document's name, it lists the documents to choose from.
 
 ### Only inside the shell:
 
@@ -193,11 +193,11 @@ From inside the shell:
 - `scan`
   Asks for the address.
 - `scan example.com`
-  Shows the defaults and asks for options, which add up over several answers. Type them, or `defaults`. `Enter` cancels. Scanned it before? Type `recent` or `fav` for its saved scans.
+  Shows the defaults and asks for options, which add up over several answers. Type one or more options, or `defaults`. `Enter` cancels. Scanned it before? Type `recent` or `fav` for its saved scans.
 - `?`
-  At the address, gives examples of one. At the options, lists the most used ones, as the next section does.
+  At the address, shows URL examples. Once the address is given, lists the most used options (the scan hints section).
 - `q`, `clear`
-  Cancel at any question, as `Ctrl+C` does.
+  Cancels any question. Same as `Ctrl+C`.
 
 The address can be short; the url-rules section explains how.
 
@@ -224,7 +224,7 @@ The address can be short; the url-rules section explains how.
 - `--show-findings`
   Also show the full findings here.
 - `-o, --output PATH`
-  Also write the results as JSON to this file; -o - prints them.
+  Also write the results as JSON to this file; `-o -` prints the JSON instead.
 - `--fail-on [none|minor|moderate|serious|critical]`
   Exit with code 1 at or above this severity. Default: serious.
 - `-v, --verbose`
@@ -235,7 +235,7 @@ The address can be short; the url-rules section explains how.
 - `--login`
   Scan as your saved login for that site (made with `login`).
 - `--storage-state PATH`
-  Start from a login file of your own (`login -o FILE` makes one).
+  Start from a login file of your own (`login -o FILE` makes a login file).
 - `--cookie NAME=VALUE`
   Set a cookie before loading the page. Repeat for several.
 - `--extra-http-header KEY=VALUE`
@@ -347,7 +347,7 @@ For more about each option, type `docs advanced`.
 
 ### Add-ons
 
-An add-on is a separate Python package that adds to *magnacoda*: new commands, help sections, settings, or a choice at the start of the wizard. *magnacoda* comes with one, favorites, which saves the scans you run often. Others can be installed alongside it.
+An add-on is a separate Python package that adds to *magnacoda*: new commands, help sections, settings, or a choice at the start of the wizard. *magnacoda* comes with one add-on, favorites, which saves the scans you run often. Others can be installed alongside it.
 
 Anyone can write an add-on, so they vary in quality and in how they're written. *magnacoda* makes it clear when content comes from an add-on:
 
@@ -362,7 +362,7 @@ To install an add-on, add it to the same install as *magnacoda*: with uv, `uv to
 
 If you'd like *magnacoda* to do something it doesn't, write an add-on. Changes to *magnacoda*'s own code would have to be redone for every new version, but an add-on is a package of its own. It stays installed when you update *magnacoda*, and you can share it with others or publish it on PyPI.
 
-Anyone can build one. An add-on is a small Python package with one file of hooks, and the simplest example rings the terminal's bell when a scan finishes. The guide, with that example and the rest, is "Writing an add-on" in the contributing guide, at https://magnacoda.dev/add-ons
+Anyone can build an add-on. An add-on is a small Python package with one file of hooks, and the simplest example rings the terminal's bell when a scan finishes. The guide, with that example and the rest, is "Writing an add-on" in the contributing guide, at https://magnacoda.dev/add-ons
 
 ## uninstall
 
@@ -390,7 +390,7 @@ If *magnacoda* won't start, you can uninstall it by hand. The steps are at https
 - `docs`, `docs NAME`
   The manual<!-- cli -->, in this same viewer<!-- /cli -->: every option and feature, settings, CI setup, and how *magnacoda* compares with other tools. Start at a section by naming it (docs ci)<!-- cli -->, or press `g` for its contents<!-- /cli -->.
 - `news`
-  Updates, what's new in them, and news about *magnacoda*.
+  Updates, what's new in each, and news about *magnacoda*.
 - `about`
   The website and repository addresses, the author, the license and your add-ons.
 

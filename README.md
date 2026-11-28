@@ -33,7 +33,7 @@ If you're new, start here to learn what *magnacoda*™ is, who it's for, and wha
 
 ### What is *magnacoda*?
 
-An accessibility (a11y) scanner for WCAG, the Web Content Accessibility Guidelines, that you run from your terminal. It scans web pages, including ones with dynamic, JavaScript-driven behavior such as single-page apps, lazy-loaded content and client-side routing.
+An accessibility (a11y) scanner for WCAG, the Web Content Accessibility Guidelines, that you run from your terminal. It scans web pages, including pages with dynamic, JavaScript-driven behavior such as single-page apps, lazy-loaded content and client-side routing.
 
 *magnacoda* is built for developers and content managers who are comfortable in a terminal and want to understand and fix accessibility problems, not just list them. So it explains what it finds, suggests fixes, tests what automated rule checks cannot by browsing the page itself, and shows every criterion that must be evaluated by a person.
 
@@ -42,7 +42,7 @@ There are two ways to use *magnacoda*, human and machine:
 - People use its interactive shell and guided wizard.
 - Continuous integration (CI) pipelines, scripts and AI coding agents run it as a single command.
 
-No automated tool can test all of WCAG. *magnacoda* lists every criterion in scope and shows which ones still need a person.
+No automated tool can test all of WCAG. *magnacoda* lists every criterion in scope and shows which criteria still need a person.
 
 - *magnacoda*'s features range from detecting accessibility problems to offering solutions. See the next section, [What can it do?](#what-can-it-do)
 - For what a scan covers and how to cover more, see [A note on coverage](docs/manual.md#a-note-on-coverage)<!-- cli --> (from the *magnacoda* shell, type `docs coverage`)<!-- /cli -->.
@@ -61,7 +61,7 @@ Below is an overview of *magnacoda*'s features, ranging from detecting accessibi
 - **CI, scripts and AI agents**: one command with exit codes and JSON output, ready for GitLab CI or GitHub Actions, and for AI coding agents checking their own changes; see [How do I use it with CI, scripts and AI agents?](docs/manual.md#how-do-i-use-it-with-ci-scripts-and-ai-agents) (from the *magnacoda* shell, type `docs ci`). To see an agent and *magnacoda*'s AI work together on a page, see [A full example with an AI agent](docs/manual.md#a-full-example-with-an-ai-agent) (`docs full example`).
 - **Optional AI**: three tiers (`off`, `explain`, `semantic`), using your own Anthropic API key or your Claude Code login. It's off by default and asks before sending anything.
 - **Explanations**: the 10 most serious findings get a plain-language explanation; see [Top-10 ranking](docs/manual.md#top-10-ranking)<!-- cli --> (from the *magnacoda* shell, type `docs fix suggestions`)<!-- /cli -->.
-- **Fix suggestions**: every finding gets one, from offline templates. With AI, the top 10 get a fix written for their context instead.
+- **Fix suggestions**: every finding gets a fix suggestion, from offline templates. With AI, the top 10 get a fix written for their context instead.
 
 ## How do I get started?
 
@@ -69,7 +69,7 @@ Check the [requirements](#requirements), install with the [quick start](#quick-s
 
 ### Requirements
 
-- **Python 3.11 or newer.** You don't need to install it yourself if you use uv, as the quick start does, since uv brings its own.
+- **Python 3.11 or newer.** If you use uv, as the quick start does, you don't need to install Python yourself, since uv brings its own.
 - **One browser, not all of them: Chromium or Firefox.** *magnacoda* drives a browser build that Playwright downloads for you; it does not use the Chrome or Firefox already installed on your computer. `magnacoda setup` installs Chromium (about 300 MB), which is the default. To use Firefox instead, run `playwright install firefox` (about 120 MB for Playwright's version of Firefox) and add `--browser firefox` to your scans. You never need both.
 - **Browser versions:** you don't choose them; they come with the Playwright release installed alongside *magnacoda*. *magnacoda* is tested with **Playwright 1.63 and 1.64**. A new install gets 1.64, which downloads **Chromium 156 and Firefox 157**.
 
@@ -153,25 +153,25 @@ The easiest way to start is to run `magnacoda wizard` (or type `wizard` in the [
 
 ### Interactive shell
 
-Run `magnacoda` with no arguments to open its REPL (read-eval-print loop), the shell. It stays open across commands, so you type them without `magnacoda` in front, such as `scan example.com --ai explain`. Typing `scan` on its own asks for the page, and any options you want after it. At any question, `Ctrl+C`, `q` or `clear` cancels the command.
+Run `magnacoda` with no arguments to open its REPL (read-eval-print loop), the shell. It stays open across commands, so you type commands without `magnacoda` in front, such as `scan example.com --ai explain`. Typing `scan` on its own asks for the page, and any options you want after it. At any question, `Ctrl+C`, `q` or `clear` cancels the command.
 
 The shell never erases anything, so earlier results stay in the scrollback. `menu` lists the commands, and `clear` starts a fresh page.
 
-**Screen readers.** A screen reader announces text as it arrives, so you may prefer to type `screenreader on`. Then text appears at once, one plain line replaces the spinner, and help is printed plainly instead of paged. `screenreader off` turns them back on. When the shell or wizard starts and finds a screen reader running, it offers once to turn these off. For more, see [Settings](docs/manual.md#settings)<!-- cli --> (from the *magnacoda* shell, type `docs settings`)<!-- /cli -->.
+**Screen readers.** A screen reader announces text as it arrives, so you may prefer to type `screenreader on`. Then text appears at once, one plain line replaces the spinner, and help is printed plainly instead of paged. `screenreader off` turns typing, the spinner and paging back on. When the shell or wizard starts and finds a screen reader running, it offers once to turn all three off. For more, see [Settings](docs/manual.md#settings)<!-- cli --> (from the *magnacoda* shell, type `docs settings`)<!-- /cli -->.
 
 ### Help
 
 `help` (or `magnacoda --help`) opens all of the help in the help viewer, one screen at a time, with its keys on the bottom rows. You can type `help scan`, and it will open at the scan section; the start of a section's name is enough, and `readme quick start`, `docs scan` and `view FILE NAME` work the same way. `help login` opens at that command. To find words instead, type `search manual playwright`. Besides the keys shown:
 
 - `Space`, `b` and `q` page forward, back and quit, as in less and man; the bar shows the arrows and `Esc`.
-- `g` lists the sections. Type a section's number or the start of its name, then press `Enter`. To pick one with the arrows instead, just press them. Type `/` to search the whole document. If you're used to less or Vim, `:` works like `g`, and `:q` then `Enter` closes the help viewer.
+- `g` lists the sections. Type a section's number or the start of its name, then press `Enter`. To choose with the arrow keys instead, press ↑ or ↓. Type `/` to search the whole document. If you're used to less or Vim, `:` works like `g`, and `:q` then `Enter` closes the help viewer.
 - `o` opens another document: the manual, the README, the license and more, or any `.md` or `.txt` file. Add a section's name to open it there, as in `manual starting`.
-- `/` searches every section, not just the one showing.
+- `/` searches every section, not just the section showing.
 - `c` picks colors: your terminal's own, retro monitor looks, or dark on light.
 - `w` opens the section you're reading on magnacoda.dev, after asking (help, the README and the manual).
-- `Tab` moves through the links on a page, and `Enter` opens one. On the `news` page, the up and down arrows pick a news item.
+- `Tab` moves through the links on a page, and `Enter` opens the link. On the `news` page, the up and down arrows pick a news item.
 
-<!-- cli -->To open a page this one mentions, such as `docs starting`, press `o`, type it and press `Enter`. For other commands, first press `q` or `Esc` to close the help viewer.<!-- /cli -->
+<!-- cli -->To open a page mentioned here, such as `docs starting`, press `o`, type its name and press `Enter`. For other commands, first press `q` or `Esc` to close the help viewer.<!-- /cli -->
 
 To pick your own colors, see the manual's [Help viewer](docs/manual.md#help-viewer) section<!-- cli --> (from the *magnacoda* shell, type `docs help viewer`)<!-- /cli -->.
 
