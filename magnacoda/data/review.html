@@ -65,6 +65,27 @@ visible focus, enough contrast in light and dark, and everything readable withou
   caption { text-align: left; font-weight: 600; padding-bottom: .25rem; }
   th, td { border: 1px solid var(--line); padding: .35rem .5rem; text-align: left; vertical-align: top; }
   td ul { margin: 0; padding-left: 1.1rem; }
+  /* Problems found: Where is kept between a minimum and a maximum width, so a selector isn't broken
+     in the middle when there's room, and a long one still wraps; on a phone each row is a card. */
+  table.findings td.where ul { min-width: 12rem; max-width: 24rem; }
+  table.findings td.where code { overflow-wrap: break-word; }
+  @media (max-width: 48rem) {
+    table.findings, table.findings tbody, table.findings caption { display: block; }
+    table.findings thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table.findings tr { display: grid; grid-template-columns: auto auto 1fr; gap: .25rem .75rem;
+      grid-template-areas: "severity wcag count" "rule rule rule" "where where where";
+      border: 1px solid var(--line); border-radius: .4rem; padding: .6rem .7rem; margin: 0 0 .75rem; }
+    table.findings td { display: block; border: 0; padding: 0; }
+    table.findings td.severity { grid-area: severity; }
+    table.findings td.rule { grid-area: rule; }
+    table.findings td.wcag { grid-area: wcag; align-self: center; }
+    table.findings td.count { grid-area: count; align-self: center; }
+    table.findings td.where { grid-area: where; }
+    table.findings td.where ul { min-width: 0; max-width: none; }
+    table.findings td.wcag::before { content: "WCAG "; color: var(--muted); }
+    table.findings td.count::before { content: "Count "; color: var(--muted); }
+    table.findings td.where::before { content: "Where"; display: block; color: var(--muted); }
+  }
   .sev { display: inline-block; padding: 0 .45rem; border-radius: .3rem; color: #fff; font-weight: 600; }
   .sev-critical { background: var(--critical); } .sev-serious { background: var(--serious); }
   .sev-moderate { background: var(--moderate); } .sev-minor { background: var(--minor); }

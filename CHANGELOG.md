@@ -14,6 +14,7 @@ All notable changes to this project are documented in this file.
 - On the review page, a ticked item says it's done: **Fixed**, **Checked by hand**.
 - In help, a mention of another section, such as the url-rules section or `docs starting`, is a link: `Tab`, then `Enter`.
 - A data table wider than the window is no longer a problem to fix: the checklist asks a person to judge it, since WCAG lets a table scroll.
+- On a phone, the review page shows each problem found as a card, with nothing to scroll sideways.
 
 ## [0.1.10] - 2026-11-20
 

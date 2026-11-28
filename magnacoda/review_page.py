@@ -133,9 +133,14 @@ def findings_html(report: ScanReport) -> str:
             by_rule.setdefault(finding.rule_id, []).append(finding)
         parts.append('<h3 id="problems">Problems found</h3>')
         parts.append(_SCROLL.format(label="Failing rules and where they are"))
-        parts.append("<table><caption>Failing rules and where they are</caption><thead><tr>")
-        parts += [f"<th scope='col'>{h}</th>" for h in ("Severity", "Rule", "WCAG", "Elements", "Where")]
-        parts.append("</tr></thead><tbody>")
+        # The roles keep it a table for screen readers when a phone shows each row as a card.
+        parts.append(
+            '<table class="findings" role="table"><caption>Failing rules and where they are</caption>'
+            '<thead role="rowgroup"><tr role="row">'
+        )
+        headers = ("Severity", "Rule", "WCAG", "Count", "Where")
+        parts += [f"<th scope='col' role='columnheader'>{h}</th>" for h in headers]
+        parts.append('</tr></thead><tbody role="rowgroup">')
         for rule, findings in by_rule.items():
             first = findings[0]
             where = "".join(
@@ -145,12 +150,15 @@ def findings_html(report: ScanReport) -> str:
                 for f in findings[:10]
             )
             more = f"<li>and {len(findings) - 10} more</li>" if len(findings) > 10 else ""
-            parts.append(
-                f'<tr><td><span class="sev sev-{e(first.severity)}">{e(first.severity)}</span></td>'
-                f"<td><code>{e(rule)}</code><br>{e(first.description)}</td>"
-                f"<td>{e(', '.join(first.wcag_criteria) or 'best practice')}</td><td>{len(findings)}</td>"
-                f"<td><ul>{where}{more}</ul></td></tr>"
-            )
+            cells = {
+                "severity": f'<span class="sev sev-{e(first.severity)}">{e(first.severity)}</span>',
+                "rule": f"<code>{e(rule)}</code><br>{e(first.description)}",
+                "wcag": e(", ".join(first.wcag_criteria) or "best practice"),
+                "count": str(len(findings)),
+                "where": f"<ul>{where}{more}</ul>",
+            }
+            row = "".join(f'<td role="cell" class="{name}">{html}</td>' for name, html in cells.items())
+            parts.append(f'<tr role="row">{row}</tr>')
         parts.append("</tbody></table></div>")
     explained = [f for f in report.top_10 if f.explanation]
     if explained:
