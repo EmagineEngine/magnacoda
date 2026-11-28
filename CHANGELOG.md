@@ -26,17 +26,21 @@ All notable changes to this project are documented in this file.
 
 ## [0.1.10] - 2026-11-20
 
-### Changed
+### Maintenance release
+
+#### Changed
 
 - The review page opens with Findings and the checklist closed, and says what each part holds, so the checklist is easy to find.
 
-### Fixed
+#### Fixed
 
 - In a narrow window, the menu, the questions and the scan's progress break between words.
 
 ## [0.1.9] - 2026-11-16
 
-### Changed
+### Smoother scans
+
+#### Changed
 
 - After the time estimate, a scan asks whether to start when it has no faster settings to offer.
 - Every question ends with the prompt's chevron, in its color, to show where to type. In screen reader mode it stays a colon.
@@ -52,33 +56,39 @@ All notable changes to this project are documented in this file.
 - `update` also downloads the browser a new version needs, and a scan that finds its browser missing offers to download it.
 - A message that something unexpected went wrong is now one short line. `errors` shows the details, and `errors on` always does.
 
-### Fixed
+#### Fixed
 
 - On Windows, the review page's Done button no longer ends with an error.
 - On Windows, bold text in the classic console is readable on a light background.
 
 ## [0.1.8] - 2026-11-10
 
-### Changed
+### Maintenance release
+
+#### Changed
 
 - The start waits up to two seconds for the day's update check, so a new version is announced right away.
 - In the shell, a command can start with a period, as in Node's shell (`.help`, `.exit`).
 - On Windows, links in the help viewer are clickable in VS Code's and PyCharm's terminals.
 
-### Fixed
+#### Fixed
 
 - On Windows, the classic console and Git Bash show the right colors with a light color scheme.
 
 ## [0.1.7] - 2026-11-09
 
-### Changed
+### Maintenance release
+
+#### Changed
 
 - In the help viewer's `g` list, the arrow keys pick a section without `Tab`, and `/` searches the whole document.
 - The docs are easier to use. The guide to writing add-ons is its own document, `view add-ons.md`, and `view contributing.md` is shorter.
 
 ## [0.1.6] - 2026-11-05
 
-### Fixed
+### At home on Windows
+
+#### Fixed
 
 - On Windows, the shortcut opens Windows Terminal, when installed, instead of the classic console.
 - On Windows, the help viewer shows full colors and shades code under default colors.
@@ -86,7 +96,9 @@ All notable changes to this project are documented in this file.
 
 ## [0.1.5] - 2026-11-05
 
-### Changed
+### A plain command line
+
+#### Changed
 
 - The shell starts with a short welcome.
 - Color in the shell is kept to a minimum, *magnacoda* on the command list and `»` in the prompt.
@@ -97,25 +109,27 @@ All notable changes to this project are documented in this file.
 - After help closes on a resized window, the screen stays as it is; `refresh_after_resize` under `[pager]` brings back the fresh page.
 - Tips start again at the first one after an update.
 
-### Fixed
+#### Fixed
 
 - On a Mac, the shortcut shows once in Launchpad, opens one window in front, and closes it when you leave.
 - On Windows, the shell's colors show, matched to the terminal's background.
 - Saying no to Chromium no longer ends `setup` before the shortcut question.
 
-### Removed
+#### Removed
 
 - The title screen, `--title` and the `title` preference.
 
 ## [0.1.4] - 2026-11-03
 
-### Added
+### Keeping up to date
+
+#### Added
 
 - `uninstall` removes *magnacoda* and its shortcuts, and asks before deleting settings, Chromium or saved scans.
 - News and updates show on the title screen, and leaving the shell offers an available update.
 - `update` shows what's new before installing.
 
-### Changed
+#### Changed
 
 - `news` lists its items by number, starting with what's new in a newer version; `news 2` opens the second.
 - In section lists, Tab starts picking, `›` marks the pick, and the arrows go on from what typing highlights.
@@ -123,50 +137,58 @@ All notable changes to this project are documented in this file.
 
 ## [0.1.3] - 2026-11-01
 
-### Added
+### Maintenance release
+
+#### Added
 
 - A title screen when the shell starts (`--title`; `title` in preferences).
 - The logo on the review page.
 
-### Fixed
+#### Fixed
 
 - An option typed alone in the shell no longer starts a second shell.
 
 ## [0.1.2] - 2026-11-01
 
-### Added
+### A smoother start, and AI that works with your agent
+
+#### Added
 
 - `recheck FOLDER` rechecks one scan straight away. Scripts and AI agents get three rechecks before handing over to a person (`[recheck] limit` in preferences).
 - A full example of working with an AI coding agent and *magnacoda*'s AI (`docs full example`).
 - The contributing guide comes with *magnacoda* (`view CONTRIBUTING.md`).
 
-### Changed
+#### Changed
 
 - The first run offers setup, and setup offers the wizard.
 - `--ai semantic` reads pages more like a screen reader does, so it raises fewer false alarms.
 - `recheck` leaves the AI's suggestions for a person to judge instead of counting them as fixed.
 
-### Fixed
+#### Fixed
 
 - Images hidden from screen readers no longer show up as missing their text alternative.
 - Code examples in numbered steps stay in their step in the help viewer.
 
 ## [0.1.1] - 2026-10-31
 
-### Changed
+### Easier updates
+
+#### Changed
 
 - The `update` command now upgrades installations of *magnacoda* that were made with uv, along with any add-ons installed with *magnacoda*. This matches the `update` command's upgrade behavior for pipx.
 - Works with Playwright 1.64, so a new install scans with Chromium 156 and Firefox 157.
 - The README's installation steps start with uv on Windows, macOS and Linux, since it brings its own Python. pipx follows as the alternative.
 - The *magnacoda* logo now stays readable when GitHub's appearance setting differs from the browser's light or dark mode. The slogan under it is now text rather than part of the image, so screen readers read it and it follows the page's colors.
 
-### Fixed
+#### Fixed
 
 - `update` recognizes a uv install kept in a folder of its own (`UV_TOOL_DIR`). It used to try pip there, which failed.
 
 ## [0.1.0] - 2026-10-30
 
-### Added
+### The first public release
+
+#### Added
 
 - First public release: a command-line accessibility scanner for a single page URL.
   - Licensed under the Functional Source License, Version 1.1, MIT Future License (FSL-1.1-MIT): free to use, change and share for anything but a competing commercial product or service, and each version becomes MIT-licensed two years after release. An additional permission (`LICENSE-ADDITIONAL-PERMISSION.md`) allows consultants and agencies to use it in client work. Contributions come under the terms in CONTRIBUTING (sign-off on each commit).

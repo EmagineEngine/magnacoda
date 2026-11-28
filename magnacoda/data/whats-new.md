@@ -35,10 +35,14 @@ HOW IT IS READ
 
 ## 0.1.10 - 2026-11-20
 
+### Maintenance release
+
 - The review page opens with Findings and the checklist closed, and says what each part holds, so the checklist is easy to find.
 - In a narrow window, the menu, the questions and the scan's progress break between words.
 
 ## 0.1.9 - 2026-11-16
+
+### Smoother scans
 
 - After the time estimate, a scan asks whether to start when it has no faster settings to offer.
 - Every question ends with the prompt's chevron, in its color, to show where to type. In screen reader mode it stays a colon.
@@ -58,6 +62,8 @@ HOW IT IS READ
 
 ## 0.1.8 - 2026-11-10
 
+### Maintenance release
+
 - The start waits up to two seconds for the day's update check, so a new version is announced right away.
 - In the shell, a command can start with a period, as in Node's shell (`.help`, `.exit`).
 - On Windows, links in the help viewer are clickable in VS Code's and PyCharm's terminals.
@@ -65,16 +71,22 @@ HOW IT IS READ
 
 ## 0.1.7 - 2026-11-09
 
+### Maintenance release
+
 - In the help viewer's `g` list, the arrow keys pick a section without `Tab`, and `/` searches the whole document.
 - The docs are easier to use. The guide to writing add-ons is its own document, `view add-ons.md`, and `view contributing.md` is shorter.
 
 ## 0.1.6 - 2026-11-05
+
+### At home on Windows
 
 - On Windows, the shortcut opens Windows Terminal. Remake it with `shortcut remove`, then `shortcut`.
 - The help viewer now shows its full colors and code shading on Windows.
 - The classic Windows console shows ticks as `[x]`, since its fonts lack `✓`.
 
 ## 0.1.5 - 2026-11-05
+
+### A plain command line
 
 - `menu`
   Lists the commands. `clear` starts a fresh page.
@@ -88,6 +100,8 @@ HOW IT IS READ
 
 ## 0.1.4 - 2026-11-03
 
+### Keeping up to date
+
 - `news`
   Numbered, starting with what's new in a newer version. Type a number to read an item.
 - `uninstall`
@@ -97,6 +111,8 @@ HOW IT IS READ
 
 ## 0.1.3 - 2026-11-01
 
+### Maintenance release
+
 - `--title`
   Shows the title screen. Set how often with `title` in preferences.
 - The review page shows the *magnacoda* logo.
@@ -104,7 +120,7 @@ HOW IT IS READ
 
 ## 0.1.2 - 2026-11-01
 
-Getting started is smoother, and *magnacoda*'s AI works better alongside your AI coding agent.
+### A smoother start, and AI that works with your agent
 
 - `setup`
   Offered the first time you open *magnacoda*, and it then offers to start the wizard.
@@ -121,14 +137,16 @@ Getting started is smoother, and *magnacoda*'s AI works better alongside your AI
 
 ## 0.1.1 - 2026-10-31
 
-A small update that makes updating easier.
+### Easier updates
 
 - `update`
   If you installed *magnacoda* with uv, `update` now upgrades it for you, along with any add-ons, instead of showing a command to run yourself. It still asks first.
 
 ## 0.1.0 - 2026-10-30
 
-The first public release of *magnacoda*: scan a web page for WCAG 2 accessibility issues in a real browser, with plain-language explanations and fix suggestions.
+### The first public release
+
+Scan a web page for WCAG 2 accessibility issues in a real browser, with plain-language explanations and fix suggestions.
 
 - `wizard`
   Let the wizard build your scan: it asks a few questions, then shows the command it made.
