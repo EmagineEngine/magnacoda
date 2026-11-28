@@ -175,3 +175,8 @@ def test_the_layout_tests_settle_reflow_text_spacing_and_resize():
     broken = entries(LayoutResult(tested=True, problems=[clipped]))
     assert broken["1.4.12"].status == "failed" and broken["1.4.10"].status == "passed"
     assert entries(LayoutResult())["1.4.10"].tier == "every_page"  # not tried: left to a person
+    table = LayoutProblem(element=FeatureExample(selector="#prices"), kind="reflow-data-table")
+    only_a_table = entries(LayoutResult(tested=True, problems=[table]))["1.4.10"]
+    assert only_a_table.status == "needs_review" and "`#prices`" in only_a_table.follow_up
+    wide = LayoutProblem(element=FeatureExample(selector="#banner"), kind="reflow")
+    assert entries(LayoutResult(tested=True, problems=[table, wide]))["1.4.10"].status == "failed"

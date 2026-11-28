@@ -312,12 +312,18 @@ _LAYOUT_RULES: dict[str, tuple[str, str, WcagLevel, Severity, str, str]] = {
 }  # fmt: skip
 
 
+# A data table wider than the window: WCAG lets content that needs two dimensions scroll, so a person
+# judges it (the checklist says where) instead of a finding to fix.
+NOT_FINDINGS = {"reflow-data-table"}
+
+
 def layout_findings(result: LayoutResult | None, page_url: str, start: int) -> list[Finding]:
     """A finding for each problem the layout tests showed."""
     if result is None:
         return []
     found = []
-    for i, problem in enumerate(result.problems):
+    problems = [problem for problem in result.problems if problem.kind not in NOT_FINDINGS]
+    for i, problem in enumerate(problems):
         rule, num, level, severity, page, text = _LAYOUT_RULES[problem.kind]
         description = text.format(detail=problem.detail)
         if not problem.element.selector:  # no one element to blame

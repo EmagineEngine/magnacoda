@@ -166,6 +166,15 @@ _LAYOUT_CRITERIA = {
 }
 
 
+def _wide_tables(selectors: list[str]) -> str:
+    where = ", ".join(f"`{s}`" for s in selectors[:3])
+    return (
+        f"at 320 px wide the page scrolls sideways only because of a data table ({where}). WCAG allows a "
+        "table that needs rows and columns to scroll; check that everything else fits the window. Better "
+        "still, put the table in a container that scrolls sideways on its own."
+    )
+
+
 def _own_outcomes(
     on_input: OnInputResult | None,
     keyboard: KeyboardResult | None,
@@ -198,6 +207,9 @@ def _own_outcomes(
         layout_kinds = {problem.kind for problem in layout.problems}
         for num, (failing, rule, left) in _LAYOUT_CRITERIA.items():
             own[num] = ("failed", rule, None) if layout_kinds & set(failing) else ("passed", rule, left)
+        tables = [p.element.selector for p in layout.problems if p.kind == "reflow-data-table"]
+        if tables and own["1.4.10"][0] == "passed":
+            own["1.4.10"] = ("needs_review", "magnacoda/reflow", _wide_tables(tables))
     if any(not group.named for group in option_groups or []):
         own["1.3.1"] = ("failed", "magnacoda/group-without-name", None)
     # The interaction tests only fail criteria: what they try can't cover everything those ask.

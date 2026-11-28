@@ -303,7 +303,9 @@ class InteractionResult(BaseModel):
     notes: list[PageNote] = Field(default_factory=list)
 
 
-LayoutProblemKind = Literal["reflow", "reflow-table", "spacing-clipped", "spacing-spills", "resize-clipped"]
+LayoutProblemKind = Literal[
+    "reflow", "reflow-table", "reflow-data-table", "spacing-clipped", "spacing-spills", "resize-clipped"
+]
 
 
 class LayoutProblem(BaseModel):

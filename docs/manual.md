@@ -283,7 +283,7 @@ A test tries what it can, not everything a criterion asks, so the third column s
 | 1.3.1 Info and Relationships | radio buttons and checkboxes whose question has no name | axe-core's result stands |
 | 1.3.5 Identify Input Purpose | fields that look like the visitor's own details but have no `autocomplete` value | notes for you |
 | 1.4.4 Resize Text | the page at 200% zoom: text cut off | passed, with a follow-up |
-| 1.4.10 Reflow | the page at 320 px wide: elements that make it scroll sideways | passed, with a follow-up |
+| 1.4.10 Reflow | the page at 320 px wide: elements that make it scroll sideways (a wide data table is left for you to judge, since WCAG lets a table scroll) | passed, with a follow-up |
 | 1.4.12 Text Spacing | WCAG's text spacing: text cut off or spilling out | passed, with a follow-up |
 | 1.4.13 Content on Hover or Focus | tooltips and menus that vanish, can't be hovered, or don't close with `Esc` | still needs a person |
 | 2.1.1 Keyboard | controls only the mouse can use; custom controls `Enter` and `Space` don't work | still needs a person |

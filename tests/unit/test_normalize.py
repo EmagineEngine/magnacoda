@@ -194,6 +194,7 @@ def test_layout_problems_become_findings_with_fixes():
         for i, kind in enumerate(kinds)
     ]
     problems.append(LayoutProblem(element=FeatureExample(selector=""), kind="reflow", detail="12 px"))
+    problems.append(LayoutProblem(element=FeatureExample(selector="#t"), kind="reflow-data-table"))
     found = layout_findings(LayoutResult(tested=True, problems=problems), "http://x.test/", start=0)
     assert [f.wcag_criteria[0] for f in found] == ["1.4.10", "1.4.10", "1.4.12", "1.4.12", "1.4.4", "1.4.10"]
     assert "sticks out 40 px past the edge" in found[0].description

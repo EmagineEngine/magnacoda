@@ -357,11 +357,13 @@ def test_the_layout_is_tried_narrow_with_more_spacing_and_zoomed(fixture_server)
     assert problems == {
         ("#wide", "reflow"),
         ("#loose", "reflow-table"),
+        ("#data", "reflow-data-table"),
         ("#tight", "spacing-clipped"),
         ("#spill", "spacing-spills"),
         ("#half", "spacing-clipped"),
         ("#half", "resize-clipped"),
     }  # the table in its own scrolling box (#fine) and the normal paragraph are fine
+    assert not [f for f in report.findings if f.selector == "#data"]  # a person judges it
     entries = {e.num: e for e in report.checklist}
     assert all(entries[num].status == "failed" for num in ("1.4.10", "1.4.12", "1.4.4"))
     clean = run_scan(ScanConfig(url=f"{fixture_server}/keyboard.html"))

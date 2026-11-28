@@ -39,6 +39,14 @@ _REFLOW_SCRIPT = (
         }
         return false;
     };
+    // A data table may scroll as a whole (WCAG's exception for two-dimensional content); a table used
+    // for layout may not.
+    const dataTable = (el) => {
+        const table = el.closest('table');
+        if (!table || ['presentation', 'none'].includes(table.getAttribute('role'))) return false;
+        const role = table.getAttribute('role');
+        return Boolean(table.querySelector('th, caption, thead') || ['table', 'grid'].includes(role));
+    };
     const culprits = [];
     for (const el of document.body.querySelectorAll('*')) {
         if (culprits.length >= limit) break;
@@ -51,7 +59,7 @@ _REFLOW_SCRIPT = (
         if (contained(el)) continue;
         culprits.push({
             selector: selectorFor(el), hint: hintFor(el), html: htmlOf(el),
-            by: Math.round(r.right - width), table: Boolean(el.closest('table, pre')),
+            by: Math.round(r.right - width), table: Boolean(el.closest('table, pre')), data: dataTable(el),
         });
     }
     return { overflow: Math.round(overflow), culprits };
@@ -163,7 +171,9 @@ def _reflow(page: Page, result: LayoutResult) -> None:
     found = page.evaluate(_REFLOW_SCRIPT, _LIMIT)
     result.overflow = found["overflow"]
     for culprit in found["culprits"]:
-        kind: LayoutProblemKind = "reflow-table" if culprit["table"] else "reflow"
+        kind: LayoutProblemKind = (
+            "reflow-data-table" if culprit["data"] else "reflow-table" if culprit["table"] else "reflow"
+        )
         _add(result, culprit["selector"], culprit["hint"], culprit["html"], kind, f"{culprit['by']} px")
     if result.overflow and not found["culprits"]:
         _add(result, "", "", "", "reflow", f"{result.overflow} px")
