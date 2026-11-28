@@ -11,7 +11,7 @@ HOW IT IS READ
   * Under the version, a "### Theme" heading names what the release is about in a few words (the website's news list shows it after the version). Then "#### Group" headings, such as Scanning, Help and the docs, The review page, with the related entries together. CHANGELOG.md uses the same theme, groups and order.
 -->
 
-## 0.1.11
+## 0.1.11 - 2026-11-28
 
 ### Help where you need it
 
