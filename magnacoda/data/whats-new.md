@@ -17,6 +17,7 @@ HOW IT IS READ
 - `search manual WORDS` opens the manual at the first place that has the words, and `help login` opens at that command.
 - `?` typed alone at any question gives hints for it; at the scan questions, the most used options.
 - At the scan's options question, you can add options over several answers before starting.
+- On the review page, a ticked item says it's done: **Fixed**, **Checked by hand**.
 
 ## 0.1.10 - 2026-11-20
 

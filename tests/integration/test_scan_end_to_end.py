@@ -143,7 +143,7 @@ def test_what_axe_reports_and_magnacodas_own_checks_land_under_the_same_element(
     assert report.element_names  # axe's selectors, named the way magnacoda names elements
     md = to_markdown(report)
     video = md[md.index("`video`") :].split("\n### ")[0]
-    assert "- [ ] **Checked:**" in video  # one box for the element
+    assert "- [ ] **Check by hand:**" in video  # one box for the element
     assert "- **Review**" in video and "video-caption" in video  # axe-core couldn't decide
     assert "- **Check** **[1.2.3 " in video  # magnacoda's own media check
     assert md.count("`video`") == 1  # the element is listed once
@@ -164,7 +164,7 @@ def test_elements_hidden_visually_but_reachable_are_flagged_and_skip_links_are_n
     md = to_markdown(report)
     honeypot = md[md.index("`div.hp:nth-of-type(1) > label > input`") :].split("\n### ")[0]
     lines = honeypot.split("\n")
-    assert lines[2].startswith("- [ ] **Checked:**")  # its box, then the items
+    assert lines[2].startswith("- [ ] **Check by hand:**")  # its box, then the items
     assert lines[3].startswith("- **Check** **[2.4.7 Focus Visible]")  # hidden but reachable: listed first
 
 

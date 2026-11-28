@@ -127,9 +127,20 @@ visible focus, enough contrast in light and dark, and everything readable withou
     const boxes = Array.from(document.querySelectorAll("input[data-id]"));
     progress.textContent = `${boxes.filter((b) => b.checked).length} of ${boxes.length} checked`;
   };
+  // A ticked box's word says it's done: Fix becomes Fixed, Check by hand becomes Checked by hand.
+  const DONE = { "Fix": "Fixed", "Check by hand:": "Checked by hand:" };
+  const relabel = (box) => {
+    const word = document.getElementById("t-" + box.dataset.id)?.querySelector("strong");
+    if (!word) return;
+    word.dataset.todo ??= word.textContent;
+    if (!(word.dataset.todo in DONE)) return;
+    word.textContent = box.checked ? DONE[word.dataset.todo] : word.dataset.todo;
+  };
+  document.querySelectorAll("input[data-id]").forEach(relabel);
   document.addEventListener("change", async (event) => {
     const box = event.target;
     if (!box.matches("input[data-id]")) return;
+    relabel(box);
     try {
       const response = await fetch("tick", {
         method: "POST",
@@ -141,7 +152,8 @@ visible focus, enough contrast in light and dark, and everything readable withou
       recount();
     } catch (error) {
       box.checked = !box.checked;
-      say("Couldn't save. Is magnacoda still showing this report?");
+      relabel(box);
+      say("Couldn't save. Is magnacoda still showing this scan?");
     }
   });
   // Recheck the fixes: the server tests them again and updates the saved checklist; then reload to show

@@ -117,7 +117,7 @@ class _Element:
         return tuple((item.key, tuple(item.shared)) for item in self.ordered_items())
 
     def done_id(self) -> str | None:
-        """ID of the Checked box; hashes its checks so a tick doesn't carry over to different checks."""
+        """ID of the Check by hand box; hashes its checks so a tick doesn't carry over to different checks."""
         checks = sorted(f"{a}:{b}" for a, b in (item.key for item in self.items) if a != "fix")
         if not checks:
             return None
@@ -496,7 +496,7 @@ def _item_lines(item: _Item, box_id: str | None, own: bool) -> list[str]:
     return [first, *before, *item.shared[1:], *after]
 
 
-_DONE_LINE = "**Checked:** tick when you've looked at everything below that needs a person"
+_DONE_LINE = "**Check by hand:** tick when you've looked at everything below that needs a person"
 
 
 def _block(

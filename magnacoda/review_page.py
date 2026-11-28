@@ -59,6 +59,7 @@ def _markdown() -> MarkdownIt:
 def checklist_html(text: str) -> str:
     """checklist.md as HTML: title, contents and footer dropped, headings shifted down a level, and a
     labelled checkbox per tickable line."""
+    text = text.replace("**Checked:** tick when", "**Check by hand:** tick when")  # scans before 0.1.11
     lines = text.rstrip("\n").split("\n")
     if len(lines) >= 3 and lines[-3:-1] == ["---", ""] and lines[-1].startswith("Accessibility scan by "):
         lines = lines[:-3]  # the checklist's footer: the page has its own

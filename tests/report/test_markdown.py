@@ -94,7 +94,7 @@ def test_markdown_links_and_checkboxes():
 def test_something_axe_could_not_decide_is_listed_under_its_element():
     md = to_markdown(_report())
     lines = md[md.index("`#group_type`") :].split("\n")
-    assert lines[2].startswith("- [ ] **Checked:**")  # one box for the element: a person looks at it
+    assert lines[2].startswith("- [ ] **Check by hand:**")  # one box for the element: a person looks at it
     assert lines[3].startswith("- **Review**") and lines[4] == "  - here: background image"
 
 
@@ -301,7 +301,7 @@ def test_a_relevant_check_becomes_an_item_under_each_of_its_elements_with_page_t
     report.checklist[1].examples = [FeatureExample(selector="input#pw", hint="*Password*")]
     md = to_markdown(report)
     # third: after the failing element and the one axe-core couldn't decide
-    block = md[md.index('### 3. `input#pw` ("\\*Password\\*")\n\n- [ ] **Checked:**') :]
+    block = md[md.index('### 3. `input#pw` ("\\*Password\\*")\n\n- [ ] **Check by hand:**') :]
     assert block.split("\n")[3].startswith("- **Check** **[3.3.8 Title 3.3.8]")
     assert "*Why here:* found 1 password field" not in md  # its one element has the item now
 

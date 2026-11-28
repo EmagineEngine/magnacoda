@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file.
 - `search DOC WORDS` opens a document at the first place that has the words; `help COMMAND` opens at that command.
 - `?` typed alone at any question gives hints for it; at the scan questions, the most used options.
 - At the scan's options question, you can add options over several answers before starting.
+- On the review page, a ticked item says it's done: **Fixed**, **Checked by hand**.
 
 ## [0.1.10] - 2026-11-20
 
