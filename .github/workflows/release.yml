@@ -1,7 +1,7 @@
-# On a version tag (v0.1.0, v0.2.0rc1): build the package, check the wheel, then publish to PyPI once
-# you approve it. Publishing uses PyPI's trusted publishing, so no token is stored anywhere. Set up
-# once: a trusted publisher on PyPI (owner emagineengine, repository magnacoda, workflow release.yml,
-# environment pypi), and the pypi environment here with you as its required reviewer.
+# On a version tag (v0.1.0, v0.2.0rc1): check the release notes are dated, build the package, check the
+# wheel, then publish to PyPI once you approve it. Publishing uses PyPI's trusted publishing, so no token
+# is stored anywhere. Set up once: a trusted publisher on PyPI (owner emagineengine, repository magnacoda,
+# workflow release.yml, environment pypi), and the pypi environment here with you as its required reviewer.
 
 name: Release
 
@@ -10,7 +10,18 @@ on:
     tags: ["v*"]
 
 jobs:
+  # First, so a tag on a commit with undated notes stops before anything is built or published.
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python scripts/check_release_notes.py "$GITHUB_REF_NAME"
+
   build:
+    needs: notes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
