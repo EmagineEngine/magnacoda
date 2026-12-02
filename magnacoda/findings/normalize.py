@@ -10,6 +10,7 @@ from magnacoda.findings.models import (
     InteractionResult,
     KeyboardResult,
     LayoutResult,
+    NonTextResult,
     OnInputResult,
     OptionGroup,
     RuleResult,
@@ -401,6 +402,38 @@ def fields_findings(result: FieldsResult | None, page_url: str, start: int) -> l
                 start + i,
                 confidence="medium" if problem.kind == "missing-autocomplete" else "high",
                 check_data={"autocomplete": problem.detail} if problem.detail else None,
+            )  # fmt: skip
+        )
+    return found
+
+
+def nontext_findings(result: NonTextResult | None, page_url: str, start: int) -> list[Finding]:
+    """Field borders and icons below 3:1 (browser/nontext.py), with the colors as axe gives them for text."""
+    if result is None:
+        return []
+    found = []
+    for i, problem in enumerate(result.problems):
+        what = "This field's border" if problem.kind == "field-border" else "This icon"
+        purpose = "shows where the field is" if problem.kind == "field-border" else "makes it easy to see"
+        found.append(
+            _own_finding(
+                page_url,
+                f"magnacoda/{problem.kind}-contrast",
+                "1.4.11",
+                "AA",
+                "serious",
+                "non-text-contrast.html",
+                f"{what} has {problem.ratio:.2f}:1 contrast with the background ({problem.color} on "
+                f"{problem.behind}), below the 3:1 that {purpose}",
+                problem.element.selector,
+                problem.html,
+                start + i,
+                check_data={
+                    "fgColor": problem.color,
+                    "bgColor": problem.behind,
+                    "contrastRatio": problem.ratio,
+                    "expectedContrastRatio": "3:1",
+                },
             )  # fmt: skip
         )
     return found

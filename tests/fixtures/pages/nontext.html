@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Non-text contrast</title>
+<style>
+  body { background: #fff; color: #222; }
+  .bare { background: none; border: 0; padding: 4px; }
+  #faint { border: 1px solid #ddd; }
+  #strong { border: 1px solid #767676; }
+  #filled { border: 1px solid #eee; background: #595959; color: #fff; }
+  #underline { border: 0; border-bottom: 2px solid #ccc; }
+  #nothing { border: 0; background: transparent; }
+  #off { border: 1px solid #eee; }
+  #box { appearance: none; width: 16px; height: 16px; border: 1px solid #ccc; }
+  .night { background: #222; padding: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fields and icons</h1>
+  <form>
+    <label>Faint <input id="faint"></label>
+    <label>Strong <input id="strong"></label>
+    <label>Filled <input id="filled"></label>
+    <label>Underline <input id="underline"></label>
+    <label>Nothing <input id="nothing"></label>
+    <label>Plain <input id="plain"></label>
+    <label>Off <input id="off" disabled></label>
+    <label><input id="box" type="checkbox"> Custom box</label>
+    <label><input id="native" type="checkbox"> Native box</label>
+  </form>
+  <p>
+    <button id="pale" class="bare" aria-label="Close"><svg width="20" height="20" aria-hidden="true"><path fill="#ccc" d="M2 2h16v16H2z"/></svg></button>
+    <a id="dark" href="#top" aria-label="Back to top"><svg width="20" height="20"><path fill="#333" d="M2 2h16v16H2z"/></svg></a>
+    <svg id="mixed" role="img" aria-label="Status" width="20" height="20"><circle cx="10" cy="10" r="9" fill="#eee"/><path fill="#222" d="M6 9h8v2H6z"/></svg>
+    <button id="worded" class="bare"><svg width="16" height="16" aria-hidden="true"><path fill="#eee" d="M2 2h12v12H2z"/></svg> Search</button>
+    <a id="gradient" href="#g" aria-label="Gradient"><svg width="20" height="20"><defs><linearGradient id="lg"><stop offset="0" stop-color="#eee"/><stop offset="1" stop-color="#ddd"/></linearGradient></defs><rect width="20" height="20" fill="url(#lg)"/></svg></a>
+  </p>
+  <div class="night">
+    <button id="night-icon" class="bare" aria-label="Menu"><svg width="20" height="20" aria-hidden="true"><path fill="#444" d="M2 2h16v16H2z"/></svg></button>
+  </div>
+</main>
+</body>
+</html>

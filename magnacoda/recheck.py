@@ -26,6 +26,7 @@ from magnacoda.browser.keyboard import press_tab_through
 from magnacoda.browser.launcher import launch_page
 from magnacoda.browser.layout import check_layout
 from magnacoda.browser.media import read_motion, start_motion_watch
+from magnacoda.browser.nontext import check_nontext_contrast
 from magnacoda.browser.shortcuts import try_shortcuts
 from magnacoda.browser.stability import wait_for_stable
 from magnacoda.browser.widgets import try_widgets
@@ -40,6 +41,7 @@ _TESTS = {
     "redirect": {"timed-redirect"},
     "layout": {"reflow", "reflow-table", "text-spacing-clipped", "text-spacing-spills", "resize-clipped"},
     "keyboard": {"focus-not-visible", "focus-obscured", "on-focus", "keyboard-trap", "skip-link-broken"},
+    "nontext": {"field-border-contrast", "icon-contrast"},
     "fields": {"paste-blocked", "password-autocomplete-off", "missing-autocomplete"},
     "empty_submit": {"error-without-text", "error-not-tied", "error-not-announced"},
     "on_input": {"on-input"},
@@ -262,6 +264,9 @@ def _test_in(
             progress.step("running the accessibility checks that failed")
             raw = run_axe(page, meta.wcag_version, meta.wcag_level, False, rules=axe_rules)
             found += normalize.axe_raw_to_findings(raw, url)
+        if "nontext" in needed:  # before anything changes the page, as in a scan
+            progress.step("measuring field borders and icons")
+            found += normalize.nontext_findings(check_nontext_contrast(page), url, 0)
         if "groups" in needed:
             found += normalize.option_group_findings(find_option_groups(page), url, 0)
         interaction = InteractionResult()

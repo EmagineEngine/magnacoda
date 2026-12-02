@@ -72,6 +72,39 @@ def _fix_color_contrast(finding: Finding) -> FindingFix:
     )
 
 
+_BORDER_NOTE = (
+    " WCAG experts disagree on whether a field needs its border to be identified, but the rule itself is "
+    "clear. Where the border is what shows where the field is, it needs 3:1 contrast with the background "
+    "next to it (1.4.11 Non-text Contrast)."
+)
+
+
+def _fix_nontext(prop: str, what: str, note: str = "") -> Callable[[Finding], FindingFix]:
+    def fix(finding: Finding) -> FindingFix:
+        data = finding.check_data or {}
+        fg, bg = str(data.get("fgColor", "")), str(data.get("bgColor", ""))
+        suggestion = suggest_passing_color(fg, bg, 3.0) if fg and bg else None
+        if suggestion is None:
+            return FindingFix(
+                corrected_snippet=finding.html_snippet,
+                summary=f"Give the {what} at least 3:1 contrast with the background behind it.{note}",
+                generated_by="template",
+            )
+        ratio = contrast_ratio(_parse_rgb(suggestion), _parse_rgb(bg))
+        return FindingFix(
+            corrected_snippet=f"/* {finding.selector} */\n{prop}: {suggestion};",
+            summary=f"Change the {what} color from {fg} to {suggestion} ({ratio:.2f}:1 on {bg}; needs 3:1)."
+            + note,
+            generated_by="template",
+        )
+
+    return fix
+
+
+_TEMPLATES["magnacoda/field-border-contrast"] = _fix_nontext("border-color", "border", _BORDER_NOTE)
+_TEMPLATES["magnacoda/icon-contrast"] = _fix_nontext("fill", "icon")
+
+
 @_register("link-in-text-block")
 def _fix_link_in_text_block(finding: Finding) -> FindingFix:
     """Same text for every such link, so they group as one fix; the CSS source goes per element."""

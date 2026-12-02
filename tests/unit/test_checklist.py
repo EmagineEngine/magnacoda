@@ -180,3 +180,18 @@ def test_the_layout_tests_settle_reflow_text_spacing_and_resize():
     assert only_a_table.status == "needs_review" and "`#prices`" in only_a_table.follow_up
     wide = LayoutProblem(element=FeatureExample(selector="#banner"), kind="reflow")
     assert entries(LayoutResult(tested=True, problems=[table, wide]))["1.4.10"].status == "failed"
+
+
+def test_measured_field_borders_and_icons_settle_non_text_contrast():
+    from magnacoda.findings.models import FeatureExample, NonTextProblem, NonTextResult
+
+    def entry(nontext):
+        return _by_num(build_checklist(_raw(), PageFeatures(), "2.2", "AA", nontext=nontext))["1.4.11"]
+
+    fine = entry(NonTextResult(fields=3, icons=1))
+    assert fine.status == "passed" and "(3 field borders, 1 icon measured)" in fine.follow_up
+    faint = NonTextProblem(
+        element=FeatureExample(selector="#f"), kind="icon", color="#ccc", behind="#fff", ratio=1.6
+    )
+    assert entry(NonTextResult(icons=1, problems=[faint])).status == "failed"
+    assert entry(NonTextResult()).status == "not_automated"  # nothing to measure: left to a person

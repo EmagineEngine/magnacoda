@@ -13,6 +13,7 @@ from magnacoda.browser.keyboard import press_tab_through
 from magnacoda.browser.launcher import DEFAULT_MOBILE_DEVICE, launch_page
 from magnacoda.browser.layout import check_layout
 from magnacoda.browser.media import note_media_tracks, read_motion, start_motion_watch
+from magnacoda.browser.nontext import check_nontext_contrast
 from magnacoda.browser.shortcuts import try_shortcuts
 from magnacoda.browser.stability import StabilityReport, wait_for_stable
 from magnacoda.browser.theme import OWN_RULES, axe_rules, fingerprint
@@ -30,6 +31,7 @@ from magnacoda.findings.normalize import (
     interaction_findings,
     keyboard_findings,
     layout_findings,
+    nontext_findings,
     on_input_findings,
     option_group_findings,
 )
@@ -76,6 +78,8 @@ def run_scan(config: ScanConfig, *, consent_given: bool = False) -> ScanReport:
         if config.capture_images:
             progress.step("photographing the page's images")
         images, images_total = capture_images(page) if config.capture_images else ([], 0)
+        progress.step("measuring field borders and icons")
+        nontext = check_nontext_contrast(page)
 
         if config.ai.tier == "semantic":
             from magnacoda.ai.semantic import extract_semantic_context
@@ -109,6 +113,7 @@ def run_scan(config: ScanConfig, *, consent_given: bool = False) -> ScanReport:
         findings = axe_raw_to_findings(raw, config.url)
         findings += option_group_findings(option_groups, config.url, start=len(findings))
         findings += interaction_findings(interaction, config.url, start=len(findings))
+        findings += nontext_findings(nontext, config.url, start=len(findings))
         findings += layout_findings(layout, config.url, start=len(findings))
         findings += keyboard_findings(keyboard, config.url, start=len(findings))
         findings += fields_findings(fields, config.url, start=len(findings))
@@ -176,6 +181,7 @@ def run_scan(config: ScanConfig, *, consent_given: bool = False) -> ScanReport:
             layout,
             interaction,
             option_groups,
+            nontext,
         ),
         images=images,
         images_total=images_total,
@@ -186,6 +192,7 @@ def run_scan(config: ScanConfig, *, consent_given: bool = False) -> ScanReport:
         keyboard=keyboard,
         layout=layout,
         fields=fields,
+        nontext=nontext,
         interaction=interaction,
         fingerprint=colors,
     )
@@ -215,9 +222,11 @@ def run_dark_pass(config: ScanConfig, light_colors: str | None) -> ScanReport | 
         )
         element_names = name_axe_elements(page, raw)
         images, images_total = capture_images(page) if config.capture_images else ([], 0)
+        nontext = check_nontext_contrast(page)
         progress.step("pressing Tab through the page in dark mode")
         keyboard = press_tab_through(page)
         findings = axe_raw_to_findings(raw, url)
+        findings += nontext_findings(nontext, url, start=len(findings))
         findings += [
             f for f in keyboard_findings(keyboard, url, start=len(findings)) if f.rule_id in OWN_RULES
         ]

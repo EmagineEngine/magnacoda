@@ -22,6 +22,11 @@ from magnacoda.findings.models import CssSource, Finding
 WATCH: dict[str, tuple[tuple[str, ...], ...]] = {
     "color-contrast": (("color",), ("background-color", "background")),
     "color-contrast-enhanced": (("color",), ("background-color", "background")),
+    "magnacoda/field-border-contrast": (
+        ("border-color", "border", "border-bottom-color", "border-bottom"),
+        ("background-color", "background"),
+    ),
+    "magnacoda/icon-contrast": (("fill",), ("stroke",), ("color",)),
     "link-in-text-block": (("text-decoration-line", "text-decoration"), ("color",)),
     "magnacoda/focus-not-visible": (("outline-style", "outline", "outline-width"), ("box-shadow",)),
     "magnacoda/text-spacing-clipped": (
@@ -39,7 +44,7 @@ WATCH: dict[str, tuple[tuple[str, ...], ...]] = {
 # Shown while the element has the keyboard focus: its :focus and :focus-visible rules apply.
 FOCUSED = {"magnacoda/focus-not-visible"}
 # Properties an element takes from its parent when it doesn't set them itself.
-_INHERITED = {"color", "line-height"}
+_INHERITED = {"color", "line-height", "fill", "stroke"}
 LIMIT = 60  # elements looked up per scan: enough for a report, quick even on a low-end device
 _MAP_BYTES = 5_000_000  # a source map bigger than this is left alone
 
@@ -141,7 +146,7 @@ class _Reader:
                     break
         if not own:
             return CssSource(property=group[0], kind="not-set")
-        best = max(own, key=lambda c: c.rank)
+        best = max(reversed(own), key=lambda c: c.rank)  # equal rank: the later declaration wins
         declaration = _declaration(best.prop)
         state = ":focus" if focused else ""
         if best.rule is None:

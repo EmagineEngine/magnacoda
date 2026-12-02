@@ -279,7 +279,7 @@ Automated tests can settle only some WCAG success criteria. For every criterion 
 
 ### Beyond axe-core: testing the page as people use it
 
-axe-core reads the page as it is. Many WCAG criteria are about what happens when someone uses it: where the keyboard focus goes and whether it can be seen, what a form does when it's sent, whether the page still works zoomed in. So after axe-core's checks, *magnacoda* uses the page itself, in the same browser. It presses `Tab` through it, lays it out again zoomed in and with wider text spacing, sends its forms empty and changes their fields, hovers, clicks and presses single keys. Each test reports problems as **Fix** items under the element, with the change to make, and notes what went right on the element's **Check** items.
+axe-core reads the page as it is. Many WCAG criteria are about what happens when someone uses it: where the keyboard focus goes and whether it can be seen, what a form does when it's sent, whether the page still works zoomed in. So after axe-core's checks, *magnacoda* uses the page itself, in the same browser. It measures the contrast of field borders and icons, presses `Tab` through it, lays it out again zoomed in and with wider text spacing, sends its forms empty and changes their fields, hovers, clicks and presses single keys. Each test reports problems as **Fix** items under the element, with the change to make, and notes what went right on the element's **Check** items.
 
 A test tries what it can, not everything a criterion asks, so the third column says what happens when it finds nothing: whether the criterion then counts as passed (with a short follow-up for what's left), or still needs a person.
 
@@ -290,6 +290,7 @@ A test tries what it can, not everything a criterion asks, so the third column s
 | 1.3.5 Identify Input Purpose | fields that look like the visitor's own details but have no `autocomplete` value | notes for you |
 | 1.4.4 Resize Text | the page at 200% zoom: text cut off | passed, with a follow-up |
 | 1.4.10 Reflow | the page at 320 px wide: elements that make it scroll sideways (a wide data table is left for you to judge, since WCAG lets a table scroll) | passed, with a follow-up |
+| 1.4.11 Non-text Contrast | the borders of form fields, and icons drawn as inline SVG, below 3:1 against the background (in dark mode, too) | passed, with a follow-up |
 | 1.4.12 Text Spacing | WCAG's text spacing: text cut off or spilling out | passed, with a follow-up |
 | 1.4.13 Content on Hover or Focus | tooltips and menus that vanish, can't be hovered, or don't close with `Esc` | still needs a person |
 | 2.1.1 Keyboard | controls only the mouse can use; custom controls `Enter` and `Space` don't work | still needs a person |

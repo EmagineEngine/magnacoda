@@ -278,6 +278,28 @@ class FieldsResult(BaseModel):
     purposes: list[FieldPurpose] = Field(default_factory=list)
 
 
+NonTextProblemKind = Literal["field-border", "icon"]
+
+
+class NonTextProblem(BaseModel):
+    """A field border or icon below 3:1 against what's behind it (browser/nontext.py)."""
+
+    element: FeatureExample
+    kind: NonTextProblemKind
+    color: str  # the border's or icon's best color, as shown (hex)
+    behind: str  # the background behind it (hex)
+    ratio: float
+    html: str = ""
+
+
+class NonTextResult(BaseModel):
+    """Field borders and inline SVG icons measured for 1.4.11 (browser/nontext.py)."""
+
+    fields: int = 0
+    icons: int = 0
+    problems: list[NonTextProblem] = Field(default_factory=list)
+
+
 class PageProblem(BaseModel):
     """An interaction test result; `kind` keys normalize._INTERACTION_RULES. Empty selector: whole page."""
 
@@ -404,6 +426,8 @@ class ScanReport(BaseModel):
     layout: LayoutResult | None = None
     # Form fields' autocomplete values and pasting (browser/fields.py); None for older reports.
     fields: FieldsResult | None = None
+    # Field borders and icons measured for non-text contrast (browser/nontext.py); None for older reports.
+    nontext: NonTextResult | None = None
     # Hover content, widgets, moving content, media tracks and shortcuts; None for older reports.
     interaction: InteractionResult | None = None
     # The page's colors as first loaded, to tell whether dark mode changes it (browser/theme.py). Only

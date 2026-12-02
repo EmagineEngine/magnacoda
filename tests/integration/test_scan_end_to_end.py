@@ -199,6 +199,7 @@ def test_a_scan_announces_its_steps_in_order(fixture_server):
         "running the accessibility checks",
         "looking at what's on the page",
         "photographing the page's images",
+        "measuring field borders and icons",
         "watching for content that moves by itself",
         "checking the layout when zoomed in",
         "pressing Tab through the page",
@@ -385,6 +386,22 @@ def test_password_pasting_and_autocomplete_values_are_checked():
     first = next(f for f in report.findings if f.selector == "#first")
     assert first.html_snippet == '<input id="first" name="firstName">'  # as the page wrote it
     assert all("/fields.html" in line for line in requests), requests
+
+
+def test_field_borders_and_icons_are_measured_for_non_text_contrast():
+    report, _ = _scan_recording("nontext.html")
+    nontext = report.nontext
+    assert nontext is not None and (nontext.fields, nontext.icons) == (6, 4)
+    assert {(p.element.selector, p.kind) for p in nontext.problems} == {
+        ("#faint", "field-border"),
+        ("#underline", "field-border"),
+        ("#box", "field-border"),
+        ("#pale > svg", "icon"),
+        ("#night-icon > svg", "icon"),
+    }  # the browser's own look, disabled fields, icons beside words and gradients are left alone
+    assert {e.num: e for e in report.checklist}["1.4.11"].status == "failed"
+    underline = next(f for f in report.findings if f.selector == "#underline")
+    assert underline.css[0].declaration == "border-bottom: 2px solid #ccc"  # not the earlier "border: 0"
 
 
 def test_hovering_clicking_moving_content_tracks_and_single_keys():

@@ -12,6 +12,7 @@ from magnacoda.findings.models import (
     InteractionResult,
     KeyboardResult,
     LayoutResult,
+    NonTextResult,
     OnInputResult,
     OptionGroup,
     PageFeatures,
@@ -166,6 +167,11 @@ _LAYOUT_CRITERIA = {
 }
 
 
+_NONTEXT_LEFT = (
+    "check focus indicators, icon fonts, icons in images, charts, and anything over a background image."
+)
+
+
 def _wide_tables(selectors: list[str]) -> str:
     where = ", ".join(f"`{s}`" for s in selectors[:3])
     return (
@@ -181,6 +187,7 @@ def _own_outcomes(
     layout: LayoutResult | None = None,
     interaction: InteractionResult | None = None,
     option_groups: list[OptionGroup] | None = None,
+    nontext: NonTextResult | None = None,
 ) -> dict[str, tuple[CriterionStatus, str, str | None]]:
     """Criteria settled by magnacoda's tests: {criterion: (status, rule, follow-up)}; "" = nothing left."""
     own: dict[str, tuple[CriterionStatus, str, str | None]] = {}
@@ -210,6 +217,18 @@ def _own_outcomes(
         tables = [p.element.selector for p in layout.problems if p.kind == "reflow-data-table"]
         if tables and own["1.4.10"][0] == "passed":
             own["1.4.10"] = ("needs_review", "magnacoda/reflow", _wide_tables(tables))
+    if nontext is not None and (nontext.fields or nontext.icons):
+        rules = sorted({f"magnacoda/{problem.kind}-contrast" for problem in nontext.problems})
+        if rules:
+            own["1.4.11"] = ("failed", rules[0], None)
+        else:
+            counts = [
+                f"{n} {what}{'s' if n != 1 else ''}"
+                for n, what in ((nontext.fields, "field border"), (nontext.icons, "icon"))
+                if n
+            ]
+            left = f"no field border or SVG icon is below 3:1 ({', '.join(counts)} measured); {_NONTEXT_LEFT}"
+            own["1.4.11"] = ("passed", "magnacoda/nontext-contrast", left)
     if any(not group.named for group in option_groups or []):
         own["1.3.1"] = ("failed", "magnacoda/group-without-name", None)
     # The interaction tests only fail criteria: what they try can't cover everything those ask.
@@ -229,14 +248,16 @@ def build_checklist(
     layout: LayoutResult | None = None,
     interaction: InteractionResult | None = None,
     option_groups: list[OptionGroup] | None = None,
+    nontext: NonTextResult | None = None,
 ) -> list[CriterionEntry]:
     """One entry per in-scope criterion: what was tested automatically and what a person still checks.
 
     magnacoda's own tests settle some criteria axe can't: on_input (3.2.2), keyboard (2.4.7, 2.4.11, 2.1.2,
-    3.2.1, 2.4.1), layout (1.4.10, 1.4.12, 1.4.4), and anything interaction found a problem for.
+    3.2.1, 2.4.1), layout (1.4.10, 1.4.12, 1.4.4), nontext (1.4.11), and anything interaction
+    found a problem for.
     """
     outcomes = _axe_outcomes(raw)
-    own = _own_outcomes(on_input, keyboard, layout, interaction, option_groups)
+    own = _own_outcomes(on_input, keyboard, layout, interaction, option_groups, nontext)
     priority = {status: i for i, (_, status) in enumerate(_STATUS_ORDER)}
     for num, (status, rule, _) in own.items():
         current, rules = outcomes.get(num, (status, []))
