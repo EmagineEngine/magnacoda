@@ -11,6 +11,27 @@ HOW IT IS READ
   * Under the version, a "### Theme" heading names what the release is about in a few words (the website's news list shows it after the version). Then "#### Group" headings, such as Scanning, Help and the docs, The review page, with the related entries together. CHANGELOG.md uses the same theme, groups and order.
 -->
 
+## 0.1.12 - 2026-12-02
+
+### Deeper scans, easier help
+
+#### Scanning
+
+- Scans open the page's menus and dialogs, check what's inside them, and check that each menu or dialog tells screen readers when it's open and works with the keyboard.
+- `--menus` sets how many buttons and links a scan clicks to look for menus and dialogs. `--menus none` skips them, which saves time when you've changed only content.
+- Scans check that form field borders and inline SVG icons stand out from the background (WCAG 1.4.11).
+- After five scans, the time estimate is based on how long scans take on your computer.
+
+#### Questions and help
+
+- `help` typed at any question opens the help for the command you're running, then asks the question again.
+- In a narrow window, the scan hints and the option lists in help no longer break mid-column.
+
+#### Setup and updates
+
+- If you run a development build, `update` says so and shows the command that switches to the latest release.
+- When a scan can't find its browser, it says plainly what to run.
+
 ## 0.1.11 - 2026-11-28
 
 ### Help where you need it

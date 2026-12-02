@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.1.12] - 2026-12-02
+
+### Deeper scans, easier help
+
+#### Scanning
+
+- Scans now test menus and dialogs. They open each menu or dialog, check what's inside, and check that it tells screen readers when it's open and works with the keyboard.
+- You can limit the menu and dialog checks. `--menus` sets how many buttons and links a scan clicks to look for menus and dialogs. `--menus none` skips them, which saves time when you've changed only content.
+- Non-text contrast is checked. Scans flag form field borders and inline SVG icons that don't stand out from the background (WCAG 1.4.11).
+- The time estimate fits your computer. After five scans, it's based on your own scan times, and says when it has adjusted.
+
+#### Questions and help
+
+- Help is one word away. `help` typed at any question opens the help for the command you're running, then asks the question again.
+- Hints read well in a narrow window. The scan hints and the option lists in help no longer break mid-column.
+
+#### Setup and updates
+
+- Development builds are easy to spot. If you run a development build, `update` says so and shows the command that switches to the latest release.
+- A missing browser is easier to fix. When a scan can't find its browser, it says plainly what to run.
+
 ## [0.1.11] - 2026-11-28
 
 ### Help where you need it
