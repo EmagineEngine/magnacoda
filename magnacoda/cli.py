@@ -35,6 +35,7 @@ from magnacoda import (
     estimate,
     farewell,
     history,
+    learned,
     margin,
     name_color,
     news,
@@ -2517,6 +2518,7 @@ def scan_cmd(
         may_fall_back = address.added == "https" and not parsed_cookies and not extra_http_headers
         # The estimate, if one was made: the spinner shows it beside the time so far, and it's saved.
         expected = click.get_current_context().meta.pop("magnacoda.estimate", None)
+        built_in = click.get_current_context().meta.pop(estimate.BUILT_IN_KEY, None)
         begun = time.monotonic()
         dark_seen: list[bool] = []
 
@@ -2533,7 +2535,7 @@ def scan_cmd(
                 config = config.model_copy(update={"url": http_url})
                 return run(config)
 
-        with _scan_progress(config.url, expected=expected) as next_pass:
+        with _scan_progress(config.url, expected=expected) as next_pass, progress.timing() as timeline:
             for number, pass_screen in enumerate(screens, start=1):
                 next_pass(number, len(screens), pass_screen if len(screens) > 1 else None)
                 on_phone = pass_screen == "mobile" or (pass_screen is None and bool(device))
@@ -2563,6 +2565,8 @@ def scan_cmd(
         reports.append(merge.merge(passes, any(dark_seen) if both_themes else None))
         reports[-1].meta.scan_seconds = round(time.monotonic() - begun, 1)
         reports[-1].meta.estimated_seconds = round(expected, 1) if expected else None
+        if built_in:  # only a scan that had an estimate is compared with it
+            learned.record(built_in, estimate.measured(timeline, time.monotonic(), len(screens)))
     except AIAuthenticationError as exc:
         _echo(f"Error: {exc}", err=True)
         if config.ai.resolve_engine() == "claude-code":

@@ -51,6 +51,9 @@ menus = 15
 # Before the wizard runs a scan, check the page and say about how long the scan will take, offering
 # settings that make it faster (on or off). The check loads the page once, in a few seconds.
 estimate = on
+# Learn from each scan how long the parts of a scan take on this computer, so the estimate comes closer
+# (on or off). Off uses the built-in figures. What's learned is kept next to your history.
+learn_estimates = on
 # When you type scan with only an address, say what the default settings are and ask before
 # scanning (on or off). Never asked with options, with -y, or when no person is there (CI, scripts).
 confirm = on
@@ -123,6 +126,7 @@ class Preferences:
     review_window: Literal["tab", "new"] = "tab"
     quick: bool = False
     estimate: bool = True
+    learn_estimates: bool = True
     confirm: bool = True
     scans_folder: str = ""
     recheck_limit: int = DEFAULT_RECHECK_LIMIT
@@ -190,6 +194,10 @@ def load() -> Preferences:
     except ValueError:
         estimate = True
     try:
+        learn_estimates = parser.getboolean("scan", "learn_estimates", fallback=True)
+    except ValueError:
+        learn_estimates = True
+    try:
         confirm = parser.getboolean("scan", "confirm", fallback=True)
     except ValueError:
         confirm = True
@@ -211,6 +219,7 @@ def load() -> Preferences:
         review_window="new" if window in ("new", "window") else "tab",
         quick=quick,
         estimate=estimate,
+        learn_estimates=learn_estimates,
         confirm=confirm,
         scans_folder=parser.get("scan", "folder", fallback="").strip(),
         recheck_limit=_number(parser, "recheck", "limit", DEFAULT_RECHECK_LIMIT),

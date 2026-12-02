@@ -145,7 +145,7 @@ def test_faster_settings_are_offered_by_the_time_that_is_shown(monkeypatch, tmp_
     monkeypatch.chdir(tmp_path)
     for total, offered in ((18.0, True), (17.0, False)):  # shown as about 20 and about 15 seconds
         fixed = estimate.Estimate(per_scan=total, total=total)
-        monkeypatch.setattr(estimate, "estimate", lambda probe, choices, fixed=fixed: fixed)
+        monkeypatch.setattr(estimate, "estimate", lambda probe, choices, factors=None, fixed=fixed: fixed)
         out, _ = _typed_scan(monkeypatch, "")
         assert ("To go faster" in out) is offered and ("Start the scan?" in out) is not offered, total
 
@@ -177,3 +177,19 @@ def test_menus_none_is_one_of_the_faster_settings(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     _, _, scanned = _wizard(monkeypatch, "2\n", url="example.com")
     assert scanned and scanned[0].menus == 0
+
+
+def test_a_learned_estimate_says_so_and_each_scan_is_measured_against_the_built_in_figures(
+    monkeypatch, tmp_path
+):
+    from magnacoda import learned
+
+    monkeypatch.chdir(tmp_path)
+    for _ in range(5):
+        learned.record({"the accessibility checks": 10.0}, {"the accessibility checks": 20.0})
+    recorded = []
+    monkeypatch.setattr(learned, "record", lambda built_in, measured: recorded.append(built_in))
+    out, _, scanned = _wizard(monkeypatch, "\n", url="example.com")
+    assert "(adjusted from your last 5 scans)." in out and scanned
+    plain = estimate.estimate(PROBE, estimate.Choices(dark=True))
+    assert recorded == [plain.parts]  # not the adjusted figures

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 import click
 
-from magnacoda import addresses, preferences, questions
+from magnacoda import addresses, learned, preferences, questions
 from magnacoda.browser.launcher import launch_page
 from magnacoda.browser.stability import wait_for_stable
 from magnacoda.config import ScanConfig
@@ -135,8 +135,9 @@ def probe_page(config: ScanConfig) -> PageProbe:
     )
 
 
-def estimate(probe: PageProbe, choices: Choices) -> Estimate:
-    """Seconds for one scan and for all of them, with the larger parts of a scan named."""
+def estimate(probe: PageProbe, choices: Choices, factors: dict[str, float] | None = None) -> Estimate:
+    """Seconds for one scan and for all of them, with the larger parts of a scan named; `factors` corrects
+    parts by name (learned.py)."""
     c = _COST
     speed = probe.speed
     elements = probe.elements
@@ -175,6 +176,9 @@ def estimate(probe: PageProbe, choices: Choices) -> Estimate:
     ai = _AI_SECONDS.get(choices.ai, 0.0)
     if ai:
         page["AI"] = ai
+    for name, factor in (factors or {}).items():
+        if name in page:
+            page[name] *= factor
     per_scan = sum(page.values())
     return Estimate(per_scan=per_scan, total=per_scan * max(choices.scans, 1), parts=page)
 
@@ -183,6 +187,45 @@ def _opened(probe: PageProbe, choices: Choices) -> int:
     """How many controls the scan will open."""
     limit = preferences.MENUS_MAX if choices.menus is None else choices.menus
     return min(probe.toggles, limit)
+
+
+BUILT_IN_KEY = "magnacoda.estimate_built_in"  # the Click meta key: the built-in parts, per scan
+
+# The part of the estimate each progress step (orchestrator.py) belongs to; steps not named here (the
+# CSS sources) aren't estimated on their own.
+_MOTION = "moving content, menus and dialogs, hovering and single keys"
+_STEP_PARTS = {
+    "loading the page": "loading the page",
+    "waiting for the page to settle": "loading the page",
+    "running the accessibility checks": "the accessibility checks",
+    "looking at what's on the page": "reading the page",
+    "measuring field borders and icons": "reading the page",
+    "photographing the page's images": "screenshots of images",
+    "watching for content that moves by itself": _MOTION,
+    "opening menus and dialogs, hovering and pressing single keys": _MOTION,
+    "checking the layout when zoomed in": "the layout when zoomed in",
+    "pressing Tab through the page": "the Tab pass",
+    "looking at the form fields": "the forms",
+    "sending the forms empty": "the forms",
+    "trying the form fields": "the forms",
+    "asking Claude to look at the page": "AI",
+    "asking Claude to explain the top findings": "AI",
+    "loading the page in dark mode": "dark mode",
+    "checking contrast and images in dark mode": "dark mode",
+    "pressing Tab through the page in dark mode": "dark mode",
+}
+
+
+def measured(timeline: list[tuple[str, float]], ended: float, scans: int) -> dict[str, float]:
+    """Seconds per part of the estimate, per scan, from progress.timing(): each step lasts until the next
+    begins (the last until `ended`)."""
+    parts: dict[str, float] = {}
+    ends = [when for _, when in timeline[1:]] + [ended]
+    for (text, began), end in zip(timeline, ends, strict=False):  # no steps: nothing measured
+        name = _STEP_PARTS.get(text)
+        if name:
+            parts[name] = parts.get(name, 0.0) + (end - began) / max(scans, 1)
+    return parts
 
 
 def shown_seconds(seconds: float) -> int:
@@ -330,16 +373,24 @@ def offer_faster(scan: SavedScan, echo: Callable[[str], None] | None = None) -> 
     except (MagnacodaError, addresses.NotAnAddress) as exc:
         _echo(f"Couldn't check the page first ({str(exc).splitlines()[0]}); the scan will say more.")
         return scan if _start() else None
-    scan = _ask_all_menus(scan, probe, _echo)
+    factors, learned_from = learned.corrections()
+
+    def guess(scan: SavedScan) -> Estimate:
+        return estimate(probe, _choices(scan), factors)
+
+    scan = _ask_all_menus(scan, guess, probe.toggles, _echo)
     while True:
-        result = estimate(probe, _choices(scan))
-        click.get_current_context().meta["magnacoda.estimate"] = result.total  # for the spinner
+        result = guess(scan)
+        meta = click.get_current_context().meta
+        meta["magnacoda.estimate"] = result.total  # for the spinner
+        meta[BUILT_IN_KEY] = estimate(probe, _choices(scan)).parts  # what the scan is measured against
         count = _scan_count(scan)
         scans = f" (desktop and mobile, {duration(result.per_scan)} each)" if count > 1 else ""
         slowest = sorted(
             ((name, seconds) for name, seconds in result.parts.items() if seconds >= 3), key=lambda p: -p[1]
         )[:2]
-        _echo(f"\nEstimated time: {duration(result.total)}{scans}.")
+        adjusted = f" (adjusted from your last {learned_from} scans)" if factors else ""
+        _echo(f"\nEstimated time: {duration(result.total)}{scans}{adjusted}.")
         if slowest:
             _echo(
                 "Slowest: "
@@ -351,7 +402,7 @@ def offer_faster(scan: SavedScan, echo: Callable[[str], None] | None = None) -> 
             return scan if _start() else None
         _echo("\nTo go faster:")
         for number, (what, change) in enumerate(ways, start=1):
-            saved = result.total - estimate(probe, _choices(change(scan))).total
+            saved = result.total - guess(change(scan)).total
             _echo(f"  {number}. {what}: {duration(saved)} less")
         picked = _pick_numbers("Changes to make (one or more numbers)", len(ways))
         if not picked:
@@ -360,16 +411,18 @@ def offer_faster(scan: SavedScan, echo: Callable[[str], None] | None = None) -> 
             scan = ways[index][1](scan)
 
 
-def _ask_all_menus(scan: SavedScan, probe: PageProbe, echo: Callable[[str], None]) -> SavedScan:
+def _ask_all_menus(
+    scan: SavedScan, guess: Callable[[SavedScan], Estimate], controls: int, echo: Callable[[str], None]
+) -> SavedScan:
     """When the page has more buttons and links that might open something than the scan clicks, ask about
     the rest."""
     limit = _menus(scan)
-    if _is_quick(scan) or limit is None or limit == 0 or probe.toggles <= limit:
+    if _is_quick(scan) or limit is None or limit == 0 or controls <= limit:
         return scan
     everything = _with_menus(scan, "all")
-    more = estimate(probe, _choices(everything)).total - estimate(probe, _choices(scan)).total
+    more = guess(everything).total - guess(scan).total
     echo(
-        f"\nThe page has {probe.toggles} buttons and links that might open a menu or dialog; the scan "
+        f"\nThe page has {controls} buttons and links that might open a menu or dialog; the scan "
         f"clicks the first {limit}. The checklist leaves the rest to you."
     )
     hint = (
@@ -377,7 +430,7 @@ def _ask_all_menus(scan: SavedScan, probe: PageProbe, echo: Callable[[str], None
         "preferences.ini."
     )
     if questions.ask_yes_no(
-        f"Click all {probe.toggles}? It takes {duration(more)} longer.", default=False, hint=hint
+        f"Click all {controls}? It takes {duration(more)} longer.", default=False, hint=hint
     ):
         return everything
     return scan

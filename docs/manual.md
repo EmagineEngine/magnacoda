@@ -89,7 +89,7 @@ When you exit *magnacoda*, the shortcut's terminal window stays open until you p
 
 *magnacoda*'s settings are in `preferences.ini`, in its settings folder: `~/.config/magnacoda/` on Linux and macOS (or under `$XDG_CONFIG_HOME` if that is set), `%APPDATA%\magnacoda\` on Windows. Each setting has a line saying what it does; edit them in any text editor.
 
-- `[scan]`: asking before a scan, the time estimate, quick scans, how many menus and dialogs to open
+- `[scan]`: asking before a scan, the time estimate and whether it learns from your scans, quick scans, how many menus and dialogs to open
 - `[display]`: typing text out, tips, the spinner, showing errors in full
 - `[pager]`: the help viewer, for `help`, `readme`, `docs` and `view`
 - `[review]`: a new tab or window for the review page
