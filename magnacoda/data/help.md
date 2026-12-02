@@ -98,7 +98,7 @@ The commands and options sections list what's available.
 
 The shell is *magnacoda*'s REPL (read-eval-print loop). To start it, type `magnacoda` on its own; then you type commands without `magnacoda` in front, as often as you like.
 
-When the shell starts, it says which version you have, and any news or updates. Type `menu` for the list of commands. The first time in a session, a short tip appears below the commands, a different tip each session. You can turn tips off with `tips = off` under `[display]` in preferences.ini.
+When the shell starts, it says which version you have, and any news or updates. If Chromium isn't installed yet, it asks whether to set it up now. Type `menu` for the list of commands. The first time in a session, a short tip appears below the commands, a different tip each session. You can turn tips off with `tips = off` under `[display]` in preferences.ini.
 
 - `wizard`, `scan`, `help`
   Commands are single words, and capitalization doesn't matter, so `help` and `Help` both work.

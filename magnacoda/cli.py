@@ -1210,10 +1210,14 @@ def _start_update_check(console: Console) -> news.StartCheck:
     return result
 
 
-_CHROMIUM_NOTICE = (
-    "[bold]Chromium isn't installed yet[/bold] - run setup first. magnacoda renders "
-    "each page in a real Chromium browser (so it sees JS-rendered content, not just the initial "
-    "HTML), and that browser isn't bundled with the install."
+_CHROMIUM_WHY = (
+    "magnacoda renders each page in a real Chromium browser (so it sees JS-rendered content, not just "
+    "the initial HTML), and that browser isn't bundled with the install."
+)
+_CHROMIUM_NOTICE = f"[bold]Chromium isn't installed yet[/bold] - run setup first. {_CHROMIUM_WHY}"
+# At the shell's start, which then asks: setup is offered rather than asked for.
+_CHROMIUM_NOTICE_OFFER = (
+    f"[bold]Chromium isn't installed yet.[/bold] {_CHROMIUM_WHY} Setup downloads it (about 300 MB)."
 )
 
 
@@ -2076,7 +2080,10 @@ def shell(force_setup_notice: bool, from_shortcut: bool) -> None:
     if checked:  # the check just said so, for magnacoda's own update
         today = {item for item in today if not item.startswith("update:magnacoda:")}
     notices = []
-    if force_setup_notice or not _chromium_probably_installed():  # it explains the setup offer below
+    offer_setup = not force_setup_notice and not _chromium_probably_installed() and _is_interactive()
+    if offer_setup:  # it explains the question below
+        notices.append(_CHROMIUM_NOTICE_OFFER)
+    elif force_setup_notice or not _chromium_probably_installed():
         notices.append(_CHROMIUM_NOTICE)
     notice = news.notice_line(only=today) if today else ""
     if notice:
@@ -2087,8 +2094,7 @@ def shell(force_setup_notice: bool, from_shortcut: bool) -> None:
     for markup in notices:
         _print_notice(console, markup)
     pending: str | None = None
-    offer_setup = not force_setup_notice and not _chromium_probably_installed()
-    if offer_setup and _is_interactive():
+    if offer_setup:
         try:
             if _ask_yes_no("Set it up now?", default=True):
                 pending = "setup"

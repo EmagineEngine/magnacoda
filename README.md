@@ -95,9 +95,9 @@ uv tool install magnacoda
 magnacoda
 ```
 
-The prompt changes to `magnacoda »` to show that you are inside *magnacoda*. Type `setup` to download the browser *magnacoda* scans with (Chromium, about 300 MB). You only do this once, and setup also shows how the AI tiers will run.
+The first time, *magnacoda* asks "Set it up now?" Press `Enter` to download the browser it scans with (Chromium, about 300 MB). You only do this once, and setup also shows how the AI tiers will run. If you'd rather wait, answer `n` and type `setup` when you're ready.
 
-After that, type `menu` at the `magnacoda »` prompt to see the commands. To scan a page: type `wizard` to build a scan by [answering a few questions](#guided-wizard), or type `scan` with a page's address, then accept the defaults or type options to build a custom scan; `?` lists the most used options.
+Then the prompt changes to `magnacoda »` to show that you are inside *magnacoda*. Type `menu` to see the commands. To scan a page: type `wizard` to build a scan by [answering a few questions](#guided-wizard), or type `scan` with a page's address, then accept the defaults or type options to build a custom scan; `?` lists the most used options.
 
 `help` is always available, and `exit` leaves *magnacoda*.
 
@@ -125,7 +125,7 @@ pipx install magnacoda
 magnacoda
 ```
 
-Then type `setup` at the `magnacoda »` prompt, as in the quick start above.
+Then answer "Set it up now?", as in the quick start above.
 
 **Installing from a downloaded copy of the code** (such as a zip or a clone, for example to try a version that isn't released yet):
 
@@ -139,7 +139,7 @@ Then type `setup` at the `magnacoda »` prompt, as in the quick start above.
   - With uv: `uv tool install C:\dev\magnacoda`
   - With pipx: `pipx install C:\dev\magnacoda`
 
-  Then, either way, start `magnacoda` and type `setup` once to download the browser.
+  Then, either way, start `magnacoda` and answer "Set it up now?" to download the browser.
 
   An add-on you've downloaded the same way goes into the same install:
   - With uv: `uv tool install C:\dev\magnacoda --with C:\dev\example-addon` (the install command again, with the add-on added; uv rebuilds the install to include it)

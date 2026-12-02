@@ -173,6 +173,7 @@ def test_at_a_terminal_the_first_shell_offers_to_run_setup(monkeypatch, answer, 
     result = CliRunner().invoke(main, ["shell"], input=answer + "exit\n")
 
     assert "Set it up now? [Y/n]" in result.output and result.exit_code == 0
+    assert "run setup first" not in result.output  # it's offered, not asked for
     assert ran == ([True] if runs_setup else [])
 
 
