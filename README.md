@@ -54,7 +54,7 @@ No automated tool can test all of WCAG. *magnacoda* lists every criterion in sco
 
 Below is an overview of *magnacoda*'s features, ranging from detecting accessibility problems to offering solutions:
 
-- **Detection**: [axe-core](https://github.com/dequelabs/axe-core) is the bundled rule engine (it works offline), executed via [Playwright](https://playwright.dev/) in a headless browser so JavaScript-rendered content gets tested too.
+- **Detection**: [axe-core](https://github.com/dequelabs/axe-core) is the bundled rule engine (it works offline), executed via [Playwright](https://playwright.dev/) in a headless browser so JavaScript-rendered content gets tested, too.
 - **Testing the page the way people use it**: *magnacoda* also presses `Tab` through the page, zooms it in and widens its text spacing, sends its forms empty, changes their fields, hovers, clicks and presses single keys. That covers parts of more than 20 WCAG criteria axe-core can't reach, such as focus you can't see, keyboard traps, sideways scrolling when zoomed in, and error messages screen readers aren't told about. No form is actually sent. See [Beyond axe-core](docs/manual.md#beyond-axe-core-testing-the-page-as-people-use-it) (from the *magnacoda* shell, type `docs beyond`).
 - **Desktop and mobile, light and dark**: one scan covers a desktop screen and a phone (`--screen both`, the wizard's default) and marks problems seen on only one. Dark mode is checked on every scan, in seconds.
 - **Review and recheck**: a saved scan opens in your browser with its pictures and a box to tick for every item, and once you've fixed something, a recheck tests just those problems again.
@@ -85,25 +85,33 @@ The recommended way to install is [uv](https://docs.astral.sh/uv/), a fast insta
 
 **Install uv** (once), then open a new terminal window so it finds the `uv` command:
 
-- **Linux and macOS:** `curl -LsSf https://astral.sh/uv/install.sh | sh` (on macOS, `brew install uv` works too).
+- **Linux and macOS:** `curl -LsSf https://astral.sh/uv/install.sh | sh` (on macOS, `brew install uv` also works).
 - **Windows:** `winget install astral-sh.uv`. If you don't have winget (some older Windows 10 installations), uv's own installer does the same: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`.
 
-**Install *magnacoda*,** then run your first scan:
+**Install *magnacoda*,** then start it:
 
 ```bash
 uv tool install magnacoda
-magnacoda setup             # one-time: downloads the Chromium browser (~300 MB), and shows how the AI tiers will run
-magnacoda wizard            # a few questions, then it runs the scan for you (the first setup offers to start it)
-magnacoda scan example.com  # or scan a page straight away; https:// is filled in for you (see URL rules)
+magnacoda
 ```
 
-**Next time,** open a terminal and type `magnacoda` to start the [shell](#interactive-shell), or `magnacoda wizard` to go straight to the [guided wizard](#guided-wizard). For more, including what to do if your terminal doesn't find `magnacoda`, see [Starting *magnacoda*](docs/manual.md#starting-magnacoda) (from the *magnacoda* shell, type `docs starting`).
+The prompt changes to `magnacoda »` to show that you are inside *magnacoda*. Type `setup` to download the browser *magnacoda* scans with (Chromium, about 300 MB). You only do this once, and setup also shows how the AI tiers will run.
 
-**To uninstall,** type `magnacoda uninstall`. That one command removes *magnacoda* and its shortcuts, whichever way you installed it. It asks first, and you choose whether your settings, Chromium and saved scans go too. For more, see [Uninstalling](docs/manual.md#uninstalling).
+After that, type `menu` at the `magnacoda »` prompt to see the commands. To scan a page: type `wizard` to build a scan by [answering a few questions](#guided-wizard), or type `scan` with a page's address, then accept the defaults or type options to build a custom scan; `?` lists the most used options.
+
+`help` is always available, and `exit` leaves *magnacoda*.
+
+**Next time,** open a terminal and type `magnacoda` to start the [shell](#interactive-shell). From there, type `menu` to see the commands, or `wizard` or `scan` to start a scan.
+
+**With a shortcut.** If you added shortcuts during setup, double-click the shortcut on your desktop, or open *magnacoda* from your Start menu, Applications folder or app menu. On Windows, `Ctrl+Alt+M` also works. To add shortcuts later, type `shortcut` in *magnacoda*. For more information, including what to do if your terminal doesn't find `magnacoda`, see [Starting *magnacoda*](docs/manual.md#starting-magnacoda) (from the *magnacoda* shell, type `docs starting`).
+
+**To uninstall,** type `magnacoda uninstall`. That one command removes *magnacoda* and its shortcuts, no matter how you installed it. It asks first, and you choose whether your settings, Chromium and saved scans are deleted as well. For further details, see [Uninstalling](docs/manual.md#uninstalling).
 
 #### With pipx instead
 
-If you already use [pipx](https://pipx.pypa.io/), it works just as well. It uses a Python already on your computer, which must be 3.11 or newer (Ubuntu 22.04's is 3.10, too old; uv avoids this). Get pipx from your system's own installer rather than with pip, which recent Linux versions block:
+If you already use [pipx](https://pipx.pypa.io/), it works just as well. It uses the Python already on your computer, but it must be version 3.11 or newer (Ubuntu 22.04's is 3.10, too old; uv avoids this). 
+
+Get pipx from your system's own installer rather than with pip, which recent Linux versions block:
 
 - **Ubuntu and Debian:** `sudo apt install pipx`
 - **Fedora:** `sudo dnf install pipx`
@@ -114,12 +122,15 @@ Then run `pipx ensurepath` (on Windows, `py -m pipx ensurepath`), open a new ter
 
 ```bash
 pipx install magnacoda
-magnacoda setup
+magnacoda
 ```
 
-**Installing from a downloaded copy of the code** (a zip or a clone, for example to try a version that isn't released yet):
+Then type `setup` at the `magnacoda »` prompt, as in the quick start above.
+
+**Installing from a downloaded copy of the code** (such as a zip or a clone, for example to try a version that isn't released yet):
 
 - **Where to put it:** a short folder outside OneDrive, such as `C:\dev\magnacoda`.
+  
   - OneDrive syncs Documents and Desktop, and syncing can lock files while the install runs.
   - Windows 10 limits most paths to 260 characters, and the install creates deep folders, so a short starting point helps.
   - Avoid Program Files, which needs administrator rights. Creating `C:\dev` doesn't.
@@ -128,7 +139,7 @@ magnacoda setup
   - With uv: `uv tool install C:\dev\magnacoda`
   - With pipx: `pipx install C:\dev\magnacoda`
 
-  Then, either way, run `magnacoda setup` once to download the browser.
+  Then, either way, start `magnacoda` and type `setup` once to download the browser.
 
   An add-on you've downloaded the same way goes into the same install:
   - With uv: `uv tool install C:\dev\magnacoda --with C:\dev\example-addon` (the install command again, with the add-on added; uv rebuilds the install to include it)
@@ -139,7 +150,7 @@ magnacoda setup
 
 **If Windows says a command is not recognized:**
 
-- **`magnacoda`, `pipx` or `uv`:** open a new terminal window. A newly installed command is only found in windows opened after it was installed (for pipx, after `py -m pipx ensurepath`).
+- **`magnacoda`, `pipx` or `uv`:** open a new terminal window. A newly installed command is only found in terminal windows opened after it was installed (for pipx, after `py -m pipx ensurepath`).
 - **`pipx`, still:** check it's installed (`py -m pip install --user pipx`). You can also run it through Python, which needs no PATH at all: `py -m pipx install C:\dev\magnacoda`.
 - **`py`:** use `python` instead (`python -m pip install --user pipx`, and so on). `py` comes with Python from python.org; if it's missing, your Python may be the Microsoft Store version (see above).
 
@@ -147,7 +158,7 @@ To update later, run `magnacoda update` (see [Updates and news](docs/manual.md#u
 
 ### Guided wizard
 
-The easiest way to start is to run `magnacoda wizard` (or type `wizard` in the [interactive shell](#interactive-shell)). It asks for the page's address and a few choices, each with a default, then runs the scan. Dark mode is always checked (see [Light and dark mode](docs/manual.md#light-and-dark-mode); from the *magnacoda* shell, type `docs dark mode`). Next time, you can also start from your [favorites](docs/manual.md#favorites) or [recent scans](docs/manual.md#history) (from the *magnacoda* shell, type `docs favorites` or `docs history`).
+The easiest way to start is to type `wizard` in the [interactive shell](#interactive-shell). It asks for the page's address and a few choices, each with a default, then runs the scan. Dark mode is always checked (see [Light and dark mode](docs/manual.md#light-and-dark-mode); from the *magnacoda* shell, type `docs dark mode`). Next time, you can also start from your [favorites](docs/manual.md#favorites) or [recent scans](docs/manual.md#history) (from the *magnacoda* shell, type `docs favorites` or `docs history`).
 
 **How long it will take.** Before any scan, from the wizard or not, *magnacoda* checks the page, tells you about how long the scan will take, and offers settings that make it faster (`estimate = off` under `[scan]` turns this off). While the scan runs, the estimate stays beside the time so far; afterwards, *magnacoda* says how long the scan took, and `results.json` keeps both. Anything the wizard doesn't ask about is available as an option, listed in `help scan` and in the manual's [Scan options](docs/manual.md#scan-options) (from the *magnacoda* shell, type `docs scan`).
 
@@ -161,7 +172,7 @@ The shell never erases anything, so earlier results stay in the scrollback. `men
 
 ### Help
 
-`help` (or `magnacoda --help`) opens all of the help in the help viewer, one screen at a time, with its keys on the bottom rows. You can type `help scan`, and it will open at the scan section; the start of a section's name is enough, and `readme quick start`, `docs scan` and `view FILE NAME` work the same way. `help login` opens at that command. To find words instead, type `search manual playwright`. Besides the keys shown:
+`help` (or `magnacoda --help`) opens the help viewer, one screen at a time, with its keys on the bottom rows. You can type `help scan`, and it opens at the scan section; the start of a section's name is enough, and `readme quick start`, `docs scan` and `view FILE NAME` work the same way. `help login` opens at that command. To find words instead, type `search manual playwright`. Besides the keys shown:
 
 - `Space`, `b` and `q` page forward, back and quit, as in less and man; the bar shows the arrows and `Esc`.
 - `g` lists the sections. Type a section's number or the start of its name, then press `Enter`. To choose with the arrow keys instead, press ↑ or ↓. Type `/` to search the whole document. If you're used to less or Vim, `:` works like `g`, and `:q` then `Enter` closes the help viewer.
@@ -175,13 +186,13 @@ The shell never erases anything, so earlier results stay in the scrollback. `men
 
 To pick your own colors, see the manual's [Help viewer](docs/manual.md#help-viewer) section<!-- cli --> (from the *magnacoda* shell, type `docs help viewer`)<!-- /cli -->.
 
-**Reading this README in the terminal.** `readme` shows this README in the help viewer. It's the copy that came with your version, so it works offline.
+**Reading this README in the terminal.** `readme` shows this README in the help viewer. It matches your version of *magnacoda*.
 
 **Reading any Markdown or text file the same way.** `view FILE` shows another file in the help viewer, for example a scan's checklist: `view ~/Documents/magnacoda-scans/FOLDER/checklist.md`. The documents that come with *magnacoda*, such as `CONTRIBUTING.md`, open from any folder.
 
 ### The manual
 
-This README gets you started. Everything else is in the manual, [docs/manual.md](docs/manual.md): every scan option, what the results show, settings, CI and AI. From the *magnacoda* shell, type `docs` to read it, or `docs scan` to open it at the scan options. Like this README, it's the copy that came with your version, so it works offline.
+This README gets you started. The manual, [docs/manual.md](docs/manual.md), has the details: every scan option, what the results show, settings, CI and AI. From the *magnacoda* shell, type `docs` to read it, or `docs scan` to open it at the scan options. Like this README, it matches your version of *magnacoda*.
 
 ## About
 

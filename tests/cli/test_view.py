@@ -118,7 +118,7 @@ def test_a_file_over_the_size_limit_is_refused(tmp_path, monkeypatch):
 @pytest.mark.parametrize("word", ["readme", "README", "readme.md"])
 def test_help_readme_opens_the_readme(word):
     output = _run("help", word).output
-    assert "Quick start" in output and "URL rules" in output
+    assert "Quick start" in output and "About the name" in output
 
 
 def test_view_and_readme_can_start_at_a_named_section(tmp_path, monkeypatch):

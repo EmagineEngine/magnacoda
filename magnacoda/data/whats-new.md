@@ -93,9 +93,9 @@ HOW IT IS READ
 - A short welcome replaces the title screen.
 - Blank lines set off each command's output.
 - Enter cancels at numbered lists.
-- Stopping a review ends its browser page too.
+- Stopping a review ends its browser page, too.
 - Mac shortcuts open one window and close it after.
-- Colors show on Windows too.
+- Colors show on Windows, too.
 - Setup offers a shortcut even when you skip Chromium.
 
 ## 0.1.4 - 2026-11-03

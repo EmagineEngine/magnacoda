@@ -105,7 +105,7 @@ All notable changes to this project are documented in this file.
 - The `menu` command lists the commands below what's on screen, with a tip the first time; `clear` and `cls` start a fresh page.
 - Each command's output has a blank line above and below.
 - At numbered lists, Enter cancels, and `scan` says how to cancel before its first question.
-- Stopping a review in the terminal ends the review page too.
+- Stopping a review in the terminal ends the review page, too.
 - After help closes on a resized window, the screen stays as it is; `refresh_after_resize` under `[pager]` brings back the fresh page.
 - Tips start again at the first one after an update.
 
@@ -220,7 +220,7 @@ All notable changes to this project are documented in this file.
   - The wizard asks fewer questions: fix suggestions, output format and fail-on (for scripts and CI) are left at their defaults.
   - The wizard checks the page first and says about how long the scan will take, offering settings that make it faster.
   - `--quick` (or `quick = on` in preferences.ini) leaves out the slowest page tests, about 10 seconds a scan.
-  - A saved scan ends with a short summary of what it found (the findings are on its review page; `--show-findings` shows them on screen too) and the command to open it, on a line of its own.
+  - A saved scan ends with a short summary of what it found (the findings are on its review page; `--show-findings` shows them on screen, too) and the command to open it, on a line of its own.
   - `review`: list the scans saved in a folder and review one in your browser, with its pictures and a box to tick on every item (saved into the checklist), or in the help viewer with `--no-browser`.
   - A repeat scan of the same page keeps the items you checked in the previous one; failures found again start unticked.
   - On a page with no audio, video or embedded player, the audio and video criteria are listed as not applicable, already ticked.

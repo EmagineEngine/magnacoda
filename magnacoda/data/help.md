@@ -16,7 +16,7 @@ HOW IT IS READ
         - `--level [A|AA|AAA]`
           Conformance level. Default: AA.
           The term is never wrapped, so keep it short. Put its description on the next line, indented 2 spaces; descriptions are wrapped.
-          Text on the same line after the term (- `scan URL` Scan a page) is shown beside it instead, lined up with the other items in that list. It is never wrapped, so keep it short too.
+          Text on the same line after the term (- `scan URL` Scan a page) is shown beside it instead, lined up with the other items in that list. It is never wrapped, so keep it short, too.
   * **bold**, *italic* and `code` are styled in the pager; printed, they show as written.
 
 ON THE WEBSITE
@@ -46,7 +46,7 @@ The help viewer shows its keys at the bottom of the screen. To open a page this 
 
 ### The guided wizard
 
-This is the easiest way to start, and you don't need to know any options. Type `wizard` in the shell, or run `magnacoda wizard`.
+This is the easiest way to start, and you don't need to know any options. Type `wizard` in the shell.
 
 The wizard asks for the page's address, then a few questions: the WCAG level, AI reasoning, and which screens to test (a desktop and a phone, unless you choose only one). Dark mode is checked, without asking. Each question is explained in a line and has a default, which you accept by pressing `Enter`.
 
@@ -126,7 +126,7 @@ Like an old terminal printer, the shell never erases anything. Each command's ou
 - `setup`
   Install the Playwright Chromium browser and choose how the AI tiers run: with your Claude plan through Claude Code, or with an Anthropic API key, which it can save for you. To delete a saved key later, type `setup --forget-key`.
 - `shortcut`, `shortcut remove`
-  Add a shortcut to your app menu (on Windows, the Start menu, where `Ctrl+Alt+M` opens it too; on macOS, Applications), your desktop, or both. `uninstall` removes the shortcuts too.
+  Add a shortcut to your app menu (on Windows, the Start menu, where `Ctrl+Alt+M` opens it too; on macOS, Applications), your desktop, or both. `uninstall` removes the shortcuts, too.
 - `screenreader on`, `screenreader off`
   With a screen reader, `on` turns off what reads poorly with a screen reader: text typed out a little at a time, the spinner and paging. `off` turns those back on, and `screenreader` alone says which are on.
 - `errors`, `errors on`, `errors off`
@@ -138,21 +138,21 @@ Like an old terminal printer, the shell never erases anything. Each command's ou
 - `login URL`
   Open a browser window at a page that needs a login. Log in and close the window, and your login is saved for `scan URL --login`. For more, type `docs scan`.
 - `logout`, `logout SITE`, `logout all`
-  Delete a saved login. It can first open the site so you can sign out there too.
+  Delete a saved login. It can first open the site so you can sign out there, too.
 - `news`, `news 2`
   Show available updates and the news about *magnacoda*, numbered, starting with what's new in a newer version or in this one, then earlier versions and the news by date. To read an item, type its number and press Enter, or add the number to the command. When there's something new, your first shell of the day mentions it: a newer version every day until you install it, news on up to three days.
 - `update`
   Update *magnacoda*, and any add-ons published on PyPI, to the latest version. It shows you what's new and what it will run, and asks first (`update --yes` doesn't ask). When an update is waiting, leaving the shell offers it, once a day. For more, type `docs updates`.
 - `uninstall`
-  Remove *magnacoda* and its shortcuts. It asks first, and asks whether to delete your settings, Chromium and saved scans too. The uninstall section tells you more.
+  Remove *magnacoda* and its shortcuts. It asks first, and asks whether to delete your settings, Chromium and saved scans, too. The uninstall section tells you more.
 - `about`
   Show the author, copyright, website, repository, version and license, and where to report problems.
 - `help`, `help NAME`
-  Browse all of the help, one screen at a time. You can type `help scan`, and it will open at the scan section; `help login` opens at that command. The keys are shown at the bottom of the screen; for more, type `readme help`.
+  Browse all of the help, one screen at a time. You can type `help scan`, and it opens at the scan section; `help login` opens at that command. The keys are shown at the bottom of the screen; for more, type `readme help`.
 - `readme`, `readme NAME`
-  Read the README, which gets you started, in this same viewer. You can type `readme quick start`, and it will open at that section.
+  Read the README, which gets you started, in this same viewer. You can type `readme quick start`, and it opens at that section.
 - `docs`, `docs NAME`
-  Read the manual, which covers everything, in this same viewer. You can type `docs scan`, and it will open at the scan options; `manual` works too. Both are the copies that came with your version, so they work offline.
+  Read the manual in this same viewer. It has the details: every scan option, what the results show, settings, CI and AI. You can type `docs scan`, and it opens at the scan options; `manual` works, too. The manual and README match your version of *magnacoda*. The copies on magnacoda.dev describe the latest release.
 - `view FILE`, `view FILE NAME`
   Read any Markdown or text file in the help viewer, such as a scan's `checklist.md`. Add a section's name to open it there. The documents that come with *magnacoda*, such as `CONTRIBUTING.md`, open from any folder.
 - `search DOC WORDS`, `search WORDS`
@@ -267,7 +267,7 @@ Type any of these on one line, as in --level AAA --screen both.
 - `--ai [off|explain|semantic]` How much AI to use. Default: off.
 ### Output
 
-- `--show-findings` Show the full findings here too.
+- `--show-findings` Show the full findings here, too.
 - `-o, --output PATH` Also save the results as JSON.
 - `--fail-on [none|minor|moderate|serious|critical]`
   Exit with code 1 at or above this. Default: serious.
@@ -326,13 +326,15 @@ For more about each option, type `docs advanced`.
 - `scan https://example.com`
   Scan a page (from outside the shell, start with `magnacoda`).
 - `help`
-  Browse all of the help, one screen at a time. You can type `help scan`, and it will open at the scan section.
+  Browse all of the help, one screen at a time. You can type `help scan`, and it opens at the scan section.
 - `setup`
   Install Chromium and save your Anthropic API key (one-time).
 - `setup --forget-key`
   Delete the saved Anthropic API key.
 
-### Example scans (inside the shell, leave out `magnacoda`):
+### Example scans
+
+Below are example scans initiated from outside the *magnacoda* shell, from your terminal's prompt. For most people learning to use *magnacoda* it's easier to run scans from inside the shell. These examples still apply; simply omit `magnacoda` from the start of the scan. 
 
 - `magnacoda scan https://example.com --screen both`
   Test the page on a desktop screen and a phone.
@@ -360,9 +362,9 @@ To install an add-on, add it to the same install as *magnacoda*: with uv, `uv to
 
 ### Make it do more: write an add-on
 
-If you'd like *magnacoda* to do something it doesn't, write an add-on. Changes to *magnacoda*'s own code would have to be redone for every new version, but an add-on is a package of its own. It stays installed when you update *magnacoda*, and you can share it with others or publish it on PyPI.
+If you'd like *magnacoda* to do something it doesn't yet, write an add-on. Changes to *magnacoda*'s own code would have to be re-applied for every new version of *magnacoda*, but not so with an add-on, since it is a package of its own. It stays installed when you update *magnacoda*, and you can share the add-on with others or publish it on PyPI.
 
-Anyone can build an add-on. An add-on is a small Python package with one file of hooks, and the simplest example rings the terminal's bell when a scan finishes. The guide, with that example and the rest, is "Writing an add-on" in the contributing guide, at https://magnacoda.dev/add-ons
+Anyone can build an add-on, which is just a small Python package with a file of "hooks." A simple example rings the terminal bell when a scan finishes. For that example and instructions on how to create your own add-ons, see "Writing an add-on" in the contributing guide, at https://magnacoda.dev/add-ons
 
 ## uninstall
 
@@ -371,9 +373,9 @@ Anyone can build an add-on. An add-on is a small Python package with one file of
 Type `uninstall`. Nothing changes until you've answered its questions:
 
 - Uninstall *magnacoda*? Answer `y` to go on.
-- Delete your settings, history and saved logins too? These are your preferences, scan history, favorites, saved logins and any saved API key.
-- Delete Chromium too? Other programs that use Playwright may use it too.
-- Delete your saved scans too? Once deleted, they're gone.
+- Also delete your settings, history and saved logins? These are your preferences, scan history, favorites, saved logins and any saved API key.
+- Delete Chromium? Other programs that use Playwright may also use it.
+- Delete your saved scans? Once deleted, they're gone.
 
 Each question is only asked when there's something to delete, and Enter answers no, so you keep your files unless you say otherwise. Then it lists what it will do and asks once more. It removes the shortcuts and what you chose, then *magnacoda* itself, and closes. On Windows, *magnacoda* itself is removed in a new window once it has stopped.
 

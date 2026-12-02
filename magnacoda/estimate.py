@@ -254,10 +254,10 @@ def _faster_ways(scan: SavedScan) -> list[tuple[str, Change]]:
             ("Quick scan (no watching for moving content, hovering, clicking or single keys)", _quick_version)
         )
     if scan.screen == "both":
-        ways.append(("Desktop only, not mobile too", lambda s: dataclasses.replace(s, screen="system")))
+        ways.append(("Desktop only, not mobile", lambda s: dataclasses.replace(s, screen="system")))
     if _both_themes(scan):
         ways.append(
-            ("Light mode only, not dark mode too", lambda s: dataclasses.replace(s, color_scheme="light"))
+            ("Light mode only, not dark mode", lambda s: dataclasses.replace(s, color_scheme="light"))
         )
     if scan.ai != "off":
         ways.append(

@@ -44,8 +44,8 @@ def test_it_asks_first_and_no_changes_nothing(installed):
 def test_enter_keeps_your_files_and_removes_the_program_and_shortcut(installed):
     ran, settings, chromium, scans = installed
     result = _uninstall(answers="y\n\n\n\ny\n")
-    assert "Delete your settings, history and saved logins too?" in result.output
-    assert "Delete Chromium too?" in result.output and "2 saved scans" in result.output
+    assert "Also delete your settings, history and saved logins?" in result.output
+    assert "Delete Chromium?" in result.output and "2 saved scans" in result.output
     assert "Remove the shortcut." in result.output and "magnacoda is uninstalled." in result.output
     assert ran and ran[0][0][-3:] == ["uninstall", "--yes", "magnacoda"]
     assert settings.exists() and chromium.exists() and scans.exists()

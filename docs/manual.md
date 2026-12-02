@@ -72,12 +72,18 @@ How to start *magnacoda*, where it keeps its settings, and how to make the help 
 Then type one of these:
 
 - `magnacoda` opens the shell, where you type commands without `magnacoda` in front.
-- `magnacoda wizard` goes straight to the wizard.
 - `magnacoda scan example.com` scans a page, then returns to the terminal.
 
-If the terminal says it doesn't know the command, open a new terminal window, because a newly installed command is only found in windows opened after it was installed.
+If the terminal says it doesn't know the command, open a new terminal window, because a newly installed command is only found in terminal windows opened after it was installed.
 
-To open *magnacoda* without a terminal first, type `magnacoda shortcut` and choose your app menu, your desktop or both. On Windows the menu is the Start menu, where `Ctrl+Alt+M` opens it too, and the shortcut opens Windows Terminal when it's installed; on macOS it's Applications, and the first time, macOS asks whether *magnacoda* may control Terminal. `magnacoda shortcut remove` takes them away, and so does `uninstall`. When you leave *magnacoda*, a shortcut's window stays open until you press `Enter`, so you can read the last lines at your own pace.
+To open *magnacoda* in the future without launching the terminal first, create shortcuts by typing `magnacoda shortcut` and choosing your app menu, your desktop, or both. 
+
+- On Windows the menu is the Start menu, and the *magnacoda* shortcut you just created opens Windows Terminal, if you have it, with *magnacoda* running within it. On Windows, once you've added the Start menu shortcut, the key combination `Ctrl+Alt+M` also opens *magnacoda*.
+- On macOS, the menu is called Applications. On the first run, macOS asks whether *magnacoda* may control Terminal.
+
+`magnacoda shortcut remove` deletes the shortcuts, and so does `uninstall`.
+
+When you exit *magnacoda*, the shortcut's terminal window stays open until you press `Enter`, at which point it closes.
 
 ### Settings
 
@@ -211,7 +217,7 @@ magnacoda-scans/example.com_20261010-153012/
     images/          screenshots of the page's images, shown in the checklist
 ```
 
-A scan of both screens, and the dark-mode check, are part of the same checklist and results file. After a scan, *magnacoda* says briefly what it found, where it saved it, and what to type next; the full findings are on the review page (add `--show-findings` to see them in the terminal too). To save every scan somewhere else, set `folder =` under `[scan]` in preferences.ini; for one scan, add `--scans-dir PATH`. `-o FILE` writes a copy of the results at a name of your own, such as for CI.
+A scan of both screens, and the dark-mode check, are part of the same checklist and results file. After a scan, *magnacoda* says briefly what it found, where it saved it, and what to type next; the full findings are on the review page (add `--show-findings` to see them in the terminal, too). To save every scan somewhere else, set `folder =` under `[scan]` in preferences.ini; for one scan, add `--scans-dir PATH`. `-o FILE` writes a copy of the results at a name of your own, such as for CI.
 
 **Screenshots of images.** A scan also photographs the page's images (up to 30), including SVG and canvas drawings, so you can compare each picture with its text alternative in the checklist. The screenshots stay on your computer and are never sent to the AI tiers.
 
@@ -240,7 +246,7 @@ Press the page's **Done** button when you've finished (or `Ctrl+C` in the termin
 
 ### Fix suggestions
 
-Every finding gets a fix suggestion. Without AI, fix suggestions come from offline templates, one per rule, so every finding has a suggestion. With `--ai explain` or `--ai semantic`, the top 10 findings get context-specific, Claude-written corrected snippets instead, bundled into the same AI call at no extra cost; the rest keep the offline ones.
+Every finding gets a fix suggestion. Without AI, fix suggestions come from offline templates, one per rule, so every finding has a suggestion. With `--ai explain` or `--ai semantic`, the top 10 findings get context-specific, Claude-written corrected snippets instead, bundled into the same AI call at no extra cost; the rest keep the offline suggestions.
 
 Findings that need the exact same fix (several elements sharing one CSS class, for example) are combined into one entry rather than repeated for each element.
 
@@ -359,7 +365,7 @@ You rarely need an exact screen size, but if you do, `--viewport WIDTHxHEIGHT` a
 
 ### Light and dark mode
 
-Contrast problems often exist in only one theme, so every scan checks dark mode too. After scanning the page in light mode, *magnacoda* loads it again with the browser set to dark mode (`prefers-color-scheme: dark`) and compares its colors:
+Contrast problems often exist in only one theme, so every scan checks dark mode, too. After scanning the page in light mode, *magnacoda* loads it again with the browser set to dark mode (`prefers-color-scheme: dark`) and compares its colors:
 
 - **Nothing changed** (the page has no dark theme, or is always dark): there's nothing more to check, and the scan says "the page looks the same in dark mode."
 - **It changed:** *magnacoda* tests what dark mode can change: contrast, images (sites often swap a logo or icons for dark mode) and whether the keyboard focus can be seen. That takes seconds rather than a second scan, because the rest (the keyboard, the layout, forms, hovering) doesn't depend on colors. Problems found in one theme only are marked "only in dark mode" or "only in light mode." Those found only in dark mode get offline fix suggestions; the AI tiers explain the light scan's.
@@ -574,7 +580,7 @@ Many good tools test accessibility. Here is how *magnacoda* relates to the best-
 - **[axe-core](https://github.com/dequelabs/axe-core) and [`@axe-core/cli`](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/cli)** (Deque): the rule engine *magnacoda* itself runs, and Deque's command line for running it on web pages. *magnacoda* builds on axe-core, adding explanations and fixes, a checklist of every criterion, and tests that use the page.
 - **[Pa11y](https://github.com/pa11y/pa11y)**: a mature command-line tool and Node library that runs HTML_CodeSniffer (its default) or axe-core, and can click, fill in fields or log in before testing. *magnacoda* adds explanations and fix suggestions, a checklist of every criterion, and tests that use the page, such as `Tab`, zooming in and sending forms.
 - **[Lighthouse](https://developer.chrome.com/docs/lighthouse/accessibility/scoring)** (Google): Chrome's auditing tool, whose accessibility score comes from axe-core, with a list of checks to do by hand. *magnacoda* is about accessibility only, and goes into each problem and what's left.
-- **[Accessibility Insights for Web](https://accessibilityinsights.io/docs/web/overview/)** (Microsoft): a Chrome and Edge extension with automated checks, a "Tab stops" helper that combines a visual guide with partial automation, and a step-by-step assessment against WCAG 2.1 AA. It suits a person working through a page by hand; *magnacoda* runs its keyboard tests by itself, from the command line, in scripts and CI too.
+- **[Accessibility Insights for Web](https://accessibilityinsights.io/docs/web/overview/)** (Microsoft): a Chrome and Edge extension with automated checks, a "Tab stops" helper that combines a visual guide with partial automation, and a step-by-step assessment against WCAG 2.1 AA. It suits a person working through a page by hand; *magnacoda* runs its keyboard tests by itself, from the command line, in scripts and CI, too.
 - **[IBM Equal Access Accessibility Checker](https://github.com/IBMa/equal-access)**: browser extensions and a Node package with IBM's own rule engine, for testing in the browser and in CI.
 - **[Ally](https://github.com/Andersseen/ally)**: a young Node project that runs five rule engines (axe-core, IBM Equal Access, Siteimprove Alfa, QualWeb and HTML_CodeSniffer), scores the combined findings, and presses `Tab` and `Shift+Tab` to find keyboard problems, with optional AI-assisted review. It's the closest neighbor. *magnacoda* runs one engine, but tests more by using the page (zooming in, sending forms, hovering, clicking), and adds explanations, fixes, a checklist of every criterion and rechecks.
 - **[Curbcut](https://github.com/JagheterAlex/curbcut)**: a Node command-line tool built on axe-core that maps findings to EN 301 549 for the European Accessibility Act, with baselines, PDF reports and accessibility statement drafts. It's built for compliance documents; *magnacoda* for understanding and fixing.
@@ -592,7 +598,7 @@ These are paid or freemium platforms for organizations: monitoring whole sites, 
 
 ### Uninstalling
 
-Type `uninstall` (outside the shell, `magnacoda uninstall`). It asks first, and then whether to delete your settings, history and saved logins, Chromium, and your saved scans too. Enter answers no, so you keep your files unless you say otherwise. It lists what it will do and asks once more, then removes the shortcuts, what you chose, and *magnacoda* itself. Other programs that use Playwright may use the same Chromium. On Windows, *magnacoda* itself is removed in a new window once it has stopped. In a script, `magnacoda uninstall --yes` removes *magnacoda* and its shortcuts without asking; add `--settings`, `--chromium` or `--scans` to delete those too.
+Type `uninstall` (outside the shell, `magnacoda uninstall`). It asks first, and then whether to delete your settings, history and saved logins, Chromium, and your saved scans, too. Enter answers no, so you keep your files unless you say otherwise. It lists what it will do and asks once more, then removes the shortcuts, what you chose, and *magnacoda* itself. Other programs that use Playwright may use the same Chromium. On Windows, *magnacoda* itself is removed in a new window once it has stopped. In a script, `magnacoda uninstall --yes` removes *magnacoda* and its shortcuts without asking; add `--settings`, `--chromium` or `--scans` to delete those, too.
 
 If *magnacoda* won't start, uninstall it by hand:
 

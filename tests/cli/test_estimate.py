@@ -50,7 +50,7 @@ def test_the_wizard_says_how_long_and_offers_faster_settings(monkeypatch, tmp_pa
     assert out.index("Run this scan now?") < out.index("Estimated time: about")  # the scan says it
     assert "(desktop and mobile, about" in out
     assert "1. Quick scan" in out and "2. Desktop only" in out and "4. No AI" in out
-    assert "3. Light mode only, not dark mode too" in out
+    assert "3. Light mode only, not dark mode" in out
 
 
 def test_picking_settings_runs_the_scan_with_them_and_history_keeps_them(monkeypatch, tmp_path):

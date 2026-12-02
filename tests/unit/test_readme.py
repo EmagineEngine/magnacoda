@@ -68,7 +68,7 @@ def test_the_wizard_has_its_own_section_and_is_mentioned_in_the_quick_start():
     text = _text("README.md")
     assert "Guided wizard" in [title for _, title in _headings(text, 3)]
     quick_start = text[text.index("## Quick start") : text.index("## Guided wizard")]
-    assert "magnacoda wizard" in quick_start and "(#guided-wizard)" in quick_start
+    assert "`wizard`" in quick_start and "(#guided-wizard)" in quick_start
 
 
 def test_the_viewer_gets_full_links_for_relative_ones():

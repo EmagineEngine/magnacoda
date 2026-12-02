@@ -983,7 +983,7 @@ def login_cmd(url: str | None, output: Path | None) -> None:
 @click.argument("site", required=False)
 def logout_cmd(site: str | None) -> None:
     """Delete a saved login (`all`: every one); with none given, list them to pick from. It can first open
-    the site with the login, so you can sign out there too."""
+    the site with the login, so you can sign out there, too."""
     from magnacoda.browser import login
 
     sites = login.saved_sites()
@@ -1280,7 +1280,7 @@ def _report_anthropic_key_status(api_key_env: str = "ANTHROPIC_API_KEY") -> None
     if claude_code and choice == "ask":
         _echo(
             "Claude Code is installed, but you haven't chosen whether the AI tiers may use your Claude "
-            "plan. Run setup in a terminal to choose; the first AI scan asks too."
+            "plan. Run setup in a terminal to choose; the first AI scan asks, too."
         )
     if has_key:
         where = (
@@ -1349,7 +1349,7 @@ def setup(yes: bool, forget_key: bool) -> None:
     if _is_interactive() and not yes:
         _echo(questions.CANCEL_HINT)  # setup may ask: install Chromium, an API key, the Claude plan
     first_time = not _chromium_already_installed()
-    installed_now = False
+    ready = not first_time
     if not first_time:
         _echo("Chromium is already installed.")
     else:
@@ -1363,7 +1363,7 @@ def setup(yes: bool, forget_key: bool) -> None:
             status = _install_chromium()
             if status:
                 sys.exit(status)
-            installed_now = True
+            ready = True
         else:
             _echo(f"Chromium was not installed. Type `{_program()}setup` when you want it.")
 
@@ -1371,11 +1371,13 @@ def setup(yes: bool, forget_key: bool) -> None:
         _ask_about_shortcuts()
     _echo()
     _report_anthropic_key_status()
-    # The wizard then finds Chromium installed, so it doesn't offer setup back.
-    if installed_now and _is_interactive() and not yes:
+    if ready and _is_interactive() and not yes:
         _echo()
-        if _ask_yes_no("Scan your first page with the wizard now?", default=True):
-            click.get_current_context().invoke(wizard, force_setup_notice=False)
+        _echo(_SETUP_DONE if _in_shell() else _SETUP_DONE_OUTSIDE)
+
+
+_SETUP_DONE = "Setup is complete. Type `wizard` to start a scan, or `menu` to see the commands."
+_SETUP_DONE_OUTSIDE = "Setup is complete. Type `magnacoda` to start, then `menu` to see the commands."
 
 
 _CHROMIUM_FIRST_TIME = (
@@ -1407,7 +1409,7 @@ def _estimate_with_browser(
 
 
 def _offer_chromium(intro: str = _CHROMIUM_FIRST_TIME) -> bool:
-    """Only Chromium: all of setup would offer the wizard again."""
+    """Only the Chromium step of setup, for a scan that finds Chromium missing."""
     if not _is_interactive():
         return False
     return _ask_yes_no("Download it now?", intro=intro, default=True) and _install_chromium() == 0
@@ -1474,7 +1476,7 @@ def _add_shortcut(where: str) -> None:
     them = "them" if len(shortcuts.existing()) > 1 else "it"
     _echo(f"Added magnacoda to {places}. To take {them} away, type `{_program()}shortcut remove`.")
     if sys.platform == "win32" and menu:
-        _echo(f"{shortcuts.WINDOWS_KEY} opens it too.")
+        _echo(f"{shortcuts.WINDOWS_KEY} opens it, too.")
     elif sys.platform == "darwin":
         _echo('The first time, macOS asks whether magnacoda may control Terminal: choose "OK".')
 
@@ -1771,21 +1773,21 @@ def uninstall_cmd(
     if not yes:
         if settings.exists():
             with_settings = _ask_yes_no(
-                "Delete your settings, history and saved logins too?",
+                "Also delete your settings, history and saved logins?",
                 intro=f"Your settings, scan history, favorites and any saved API key are in "
                 f"{short(settings)}.",
             )
         if chromium:
             megabytes = uninstaller.megabytes(sum(uninstaller.size(part) for part in chromium))
             with_chromium = _ask_yes_no(
-                "Delete Chromium too?",
+                "Delete Chromium?",
                 intro=f"Chromium, which setup downloaded ({megabytes}), is in {short(browsers)}. "
-                "Other programs that use Playwright may use it too.",
+                "Other programs that use Playwright may also use it.",
             )
         if scans.count:
             many = "1 saved scan" if scans.count == 1 else f"{scans.count} saved scans"
             with_scans = _ask_yes_no(
-                "Delete your saved scans too?",
+                "Delete your saved scans?",
                 intro=f"You have {many} in {short(scans.folder)}. Once deleted, they're gone.",
             )
     links = shortcuts.existing()
@@ -1825,7 +1827,7 @@ def uninstall_cmd(
     if with_scans and scans.count:
         _deleted(uninstaller.delete_scans(scans), "your saved scans", scans.folder)
         if scans.folder.exists():
-            _echo(f"{short(scans.folder)} stays, since it holds other files too.")
+            _echo(f"{short(scans.folder)} stays, since it holds other files, too.")
     if steps.kind in (updater.DEV, updater.SHOW):
         _echo(steps.note)
         for command in steps.commands:

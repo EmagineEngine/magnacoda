@@ -287,29 +287,26 @@ def _wizard_stand_in(started):
     return wizard
 
 
-@pytest.mark.parametrize(("answer", "starts"), [("\n", True), ("n\n", False)])
-def test_the_first_setup_offers_the_wizard_for_the_first_scan(monkeypatch, answer, starts):
-    monkeypatch.setattr(cli, "_chromium_already_installed", lambda: False)
+@pytest.mark.parametrize(("installed", "answer"), [(True, ""), (False, "y\n")])
+def test_setup_ends_at_the_prompt_without_starting_the_wizard(monkeypatch, installed, answer):
+    monkeypatch.setattr(cli, "_chromium_already_installed", lambda: installed)
     monkeypatch.setattr(cli, "_is_interactive", lambda: True)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
     monkeypatch.setattr(cli.subprocess, "run", _fake_run([]))
     started = []
     monkeypatch.setattr(cli, "wizard", _wizard_stand_in(started))
 
-    result = CliRunner().invoke(main, ["setup"], input="y\n\n" + answer)
+    result = CliRunner().invoke(main, ["setup"], input=answer + "\n\n")
 
-    assert result.exit_code == 0
-    assert "Scan your first page with the wizard now? [Y/n]" in result.output
-    assert started == ([False] if starts else [])
+    assert result.exit_code == 0 and started == []
+    assert "Setup is complete." in result.output
 
 
-@pytest.mark.parametrize(("installed", "args"), [(True, ["setup"]), (False, ["setup", "--yes"])])
-def test_setup_offers_the_wizard_only_after_the_first_download_at_a_terminal(monkeypatch, installed, args):
-    monkeypatch.setattr(cli, "_chromium_already_installed", lambda: installed)
+def test_setup_is_not_complete_without_chromium(monkeypatch):
+    monkeypatch.setattr(cli, "_chromium_already_installed", lambda: False)
     monkeypatch.setattr(cli, "_is_interactive", lambda: True)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
-    monkeypatch.setattr(cli.subprocess, "run", _fake_run([]))
 
-    result = CliRunner().invoke(main, args, input="\n")
+    result = CliRunner().invoke(main, ["setup"], input="n\n\n")
 
-    assert result.exit_code == 0 and "wizard now?" not in result.output
+    assert result.exit_code == 0 and "Setup is complete." not in result.output
