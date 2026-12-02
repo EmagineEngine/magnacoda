@@ -70,6 +70,14 @@ DEFAULT_VIEWPORT = (1280, 720)
 DEFAULT_MOBILE_DEVICE = "Pixel 8 Pro"
 
 
+def _not_installed(browser_name: str) -> str:
+    """The scan's message when Playwright can't find the browser: setup downloads Chromium; the others are
+    Playwright's own download."""
+    if browser_name == "chromium":
+        return "Chromium isn't installed. Run `magnacoda setup` first (in CI: `playwright install chromium`)."
+    return f"{browser_name.capitalize()} isn't installed. Run `playwright install {browser_name}` first."
+
+
 @contextmanager
 def _ctrl_c_ends_the_browser() -> Iterator[None]:
     """Ctrl+C while the browser is open: stop cleanly instead of hanging.
@@ -115,10 +123,7 @@ def launch_page(config: ScanConfig) -> Iterator[Page]:
             browser: Browser = browser_type.launch(headless=config.headless)
         except Exception as exc:
             if "Executable doesn't exist" in str(exc):
-                raise BrowserNotInstalledError(
-                    f"{config.browser_name} browser binary not found. Run `magnacoda setup` "
-                    f"(or `playwright install {config.browser_name}`) first."
-                ) from exc
+                raise BrowserNotInstalledError(_not_installed(config.browser_name)) from exc
             raise
 
         context_kwargs: dict = {}

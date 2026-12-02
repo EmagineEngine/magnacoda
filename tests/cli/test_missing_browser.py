@@ -10,7 +10,7 @@ from magnacoda.exceptions import BrowserNotInstalledError
 from tests.cli.test_estimate import PROBE
 from tests.cli.test_screen import _fake_run
 
-MISSING = "chromium browser binary not found. Run `magnacoda setup` first."
+MISSING = "Chromium isn't installed. Run `magnacoda setup` first (in CI: `playwright install chromium`)."
 
 
 @pytest.fixture
