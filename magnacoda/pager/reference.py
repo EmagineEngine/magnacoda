@@ -5,9 +5,10 @@ The text is ordinary Markdown, of which only a few forms are understood:
 - `## name` starts a section; the name is short and isn't shown above it (`sections`).
 - `### Label` is shown as a plain line.
 - A list item that starts with a term in backticks (or several, `a`, `b`) is a command or option.
-  The term gets a line of its own, never wrapped, and the text indented under it is its
-  description. Text after the term on the same line is shown beside it instead, lined up with the
-  other such items up to the next line of plain text, across labels.
+  The term gets a line of its own, broken only after a `|` when it's wider than the screen, and the
+  text indented under it is its description. Text after the term on the same line is shown beside
+  it instead, lined up with the other such items up to the next line of plain text, across labels,
+  and wrapped within that column; when the column would be too narrow, under the term instead.
 - HTML comments are notes to editors and never shown. *Italic* and **bold** are left for the pager
   to style (emphasis.py).
 
@@ -26,6 +27,8 @@ _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 _TERM_INDENT = "  "  # a term line: never wrapped
 _DESCRIPTION_INDENT = "      "
 _BESIDE_GAP = 3  # spaces between the longest term and a description written beside it
+_BESIDE_ROOM = 24  # narrower than this, a description goes under its term instead of beside it
+_TERM_BREAK_INDENT = "    "  # the rest of a term broken after a |
 _LEAD = re.compile(r"^(\s*)(\d+\.\s+|[-*]\s+)?")
 
 
@@ -43,16 +46,26 @@ def sections(text: str) -> dict[str, str]:
     return {name: "\n".join(lines) for name, lines in found.items()}
 
 
-def layout(text: str) -> str:
-    """The text as terminal lines, before wrapping: labels, then term lists like man pages."""
+def layout(text: str, width: int | None = None) -> str:
+    """The text as terminal lines, before wrapping: labels, then term lists like man pages. With
+    `width`, descriptions beside their terms are wrapped within their column, or go under the term when
+    that column would be too narrow."""
     out: list[str] = []
     beside: list[tuple[int, str, str]] = []  # (index in out, term, text) for the current list
 
     def line_up() -> None:
         if beside:
-            width = max(len(term) for _, term, _ in beside) + _BESIDE_GAP
+            column = max(len(term) for _, term, _ in beside) + _BESIDE_GAP
+            room = None if width is None else width - len(_TERM_INDENT) - column
             for index, term, text in beside:
-                out[index] = _TERM_INDENT + term.ljust(width) + text
+                if room is None:
+                    out[index] = _TERM_INDENT + term.ljust(column) + text
+                elif room >= _BESIDE_ROOM:
+                    lines = textwrap.wrap(text, room, break_long_words=False, break_on_hyphens=False)
+                    below = "\n" + " " * (len(_TERM_INDENT) + column)
+                    out[index] = _TERM_INDENT + term.ljust(column) + below.join(lines)
+                else:
+                    out[index] = _TERM_INDENT + term + "\n" + _DESCRIPTION_INDENT + text
             beside.clear()
 
     in_item = False
@@ -92,8 +105,11 @@ def _wrap(text: str, width: int) -> list[str]:
         assert match is not None  # every group in _LEAD is optional, so it always matches
         indent, marker = match.group(1), match.group(2) or ""
         body = line[match.end() :]
-        if not body.strip() or (indent == _TERM_INDENT and not marker):
+        if not body.strip():
             out.append(line)
+            continue
+        if indent == _TERM_INDENT and not marker:
+            out.extend(_break_term(line, width))
             continue
         out.extend(
             textwrap.wrap(
@@ -108,6 +124,22 @@ def _wrap(text: str, width: int) -> list[str]:
     return out
 
 
+def _break_term(line: str, width: int) -> list[str]:
+    """A term line, whole when it fits; otherwise broken after a | (`--fail-on [none|minor|...`), the
+    rest indented. Lines already laid out beside a description, and terms with no |, stay whole."""
+    if len(line) <= width or "|" not in line or "   " in line.strip():
+        return [line]
+    lines: list[str] = []
+    current = ""
+    for piece in re.split(r"(?<=\|)", line):
+        if current and len(current) + len(piece) > width:
+            lines.append(current)
+            current = _TERM_BREAK_INDENT + piece
+        else:
+            current += piece
+    return [*lines, current]
+
+
 def render(text: str, width: int) -> list[str]:
     """One section as screen lines `width` wide."""
-    return _wrap(layout(text), width)
+    return _wrap(layout(text, width), width)

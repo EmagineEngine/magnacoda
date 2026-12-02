@@ -49,6 +49,36 @@ def test_terms_are_never_wrapped_and_descriptions_wrap_under_themselves():
     ]
 
 
+def test_a_term_wider_than_the_screen_breaks_only_after_a_bar():
+    text = "- `--fail-on [none|minor|moderate|serious|critical]`\n  Exit with 1.\n"
+    assert reference.render(text, 30) == [
+        "  --fail-on [none|minor|",
+        "    moderate|serious|critical]",
+        "      Exit with 1.",
+    ]
+
+
+SHORT = "- `--level [A|AA|AAA]` Conformance level. Default: AA.\n- `--quick` Leave out the slowest tests.\n"
+
+
+def test_descriptions_beside_their_terms_wrap_within_their_column():
+    assert reference.render(SHORT, 48) == [
+        "  --level [A|AA|AAA]   Conformance level.",
+        "                       Default: AA.",
+        "  --quick              Leave out the slowest",
+        "                       tests.",
+    ]
+
+
+def test_too_narrow_a_column_puts_each_description_under_its_term():
+    assert reference.render(SHORT, 40) == [
+        "  --level [A|AA|AAA]",
+        "      Conformance level. Default: AA.",
+        "  --quick",
+        "      Leave out the slowest tests.",
+    ]
+
+
 def test_each_format_says_whether_the_pager_styles_its_emphasis():
     assert formats.REFERENCE.emphasis and not formats.MARKDOWN.emphasis and not formats.TEXT.emphasis
     assert formats.TEXT.render("one two three", 7) == ["one two", "three"]
