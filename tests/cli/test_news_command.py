@@ -224,6 +224,28 @@ def test_update_says_when_you_have_the_latest(setup, installed_with):
     assert "You have the latest version (0.4.0)." in CliRunner().invoke(main, ["update"]).output
 
 
+@pytest.mark.parametrize(
+    ("kind", "command"),
+    [
+        (updater.UV, "uv tool install --force magnacoda --with public-addon"),
+        (updater.PIPX, "pipx inject magnacoda public-addon"),
+        (updater.VENV, "python -m pip install magnacoda==0.5.0"),
+    ],
+)
+def test_update_in_a_development_build_says_how_to_switch_to_the_release(
+    setup, installed_with, monkeypatch, kind, command
+):
+    installed_with(kind)
+    setup(latest={"magnacoda": "0.5.0"})
+    monkeypatch.setattr(cli, "__version__", "0.4.1.dev2+gabc")
+    built = Package("magnacoda", "0.4.1.dev2+gabc", MAGNACODA.urls)
+    addon = Package("public-addon", "1.0", frozenset())
+    monkeypatch.setattr(news, "installed_packages", lambda: [built, addon])
+    output = CliRunner().invoke(main, ["update"]).output
+    assert "This is a development build (0.4.1.dev2+gabc). The latest release is 0.5.0." in output
+    assert command in output and "latest version" not in output
+
+
 def test_an_install_it_doesnt_recognize_gets_the_command_to_run_itself(setup, installed_with, monkeypatch):
     installed_with(updater.SHOW)
     setup(latest={"magnacoda": "0.5.0"})

@@ -1187,6 +1187,8 @@ def _update_check_notice(result: news.StartCheck) -> str:
         return f"Update to v{escape(news.release_label(result.version))} available (type update)."
     if result.outcome == "latest":
         return "You have the latest version."
+    if result.outcome == "dev":
+        return escape(news.dev_build_line(__version__, result.version))
     why = "Update check timed out." if result.outcome == "timeout" else "Couldn't check for updates."
     return f"{why} [italic]{plugins.PRODUCT}[/italic] will check again at next launch."
 
@@ -1650,8 +1652,20 @@ def update_cmd(ctx: click.Context, yes: bool, use_saved: bool) -> None:
     if not use_saved:
         _echo("Checking for updates...")
         news.refresh(force=True)  # asked for, so it checks even when the daily checks are off
+    dev = news.is_dev_build(__version__)
+    if dev:  # never replaced by an update, so it says what it is and how to switch
+        latest = news.load_state().latest.get("magnacoda", "")
+        _echo(news.dev_build_line(__version__, latest))
+        addons = [p.name for p in news.installed_packages() if p.name != "magnacoda"]
+        switch = updater.release_commands(kind, addons, latest)
+        if switch:
+            _echo("To switch to the latest release, run:")
+            for command in switch:
+                _echo("  " + updater.shown(command))
     found = news.updates()
     if not found:
+        if dev:
+            return
         if "magnacoda" in news.load_state().latest:
             _echo(f"You have the latest version ({__version__}).")
         else:

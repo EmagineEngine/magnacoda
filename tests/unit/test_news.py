@@ -225,6 +225,23 @@ def test_the_start_check_says_whether_there_is_an_update(checks_on):
     assert news.start_check(fake_fetch(old)).outcome == "latest"
 
 
+@pytest.mark.parametrize(
+    ("installed", "latest", "said"),
+    [
+        ("0.1.9.dev14", "0.1.11", "This is a development build (0.1.9.dev14). The latest release is 0.1.11."),
+        ("0.1.12.dev3", "0.1.11", "This is a development build (0.1.12.dev3)."),  # ahead of the release
+        ("0.1.12.dev3", "", "This is a development build (0.1.12.dev3)."),  # nothing checked yet
+    ],
+)
+def test_a_development_build_says_what_it_is(installed, latest, said):
+    assert news.dev_build_line(installed, latest) == said
+
+
+def test_the_start_check_of_a_development_build_reports_the_latest_release(checks_on, monkeypatch):
+    monkeypatch.setattr(news, "__version__", "0.4.0.dev3+gabc")
+    assert news.start_check(fake_fetch(_answers())) == news.StartCheck("dev", "0.5.0")
+
+
 def test_a_start_check_that_cant_reach_anything_is_tried_again_at_the_next_start(checks_on):
     assert news.start_check(fake_fetch({})).outcome == "failed"
     assert news.load_state().checked == ""  # not counted as a check, so it is still due

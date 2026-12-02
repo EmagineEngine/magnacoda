@@ -270,6 +270,23 @@ def is_offered(version: str) -> bool:
     return parsed is not None and not parsed.is_prerelease
 
 
+def is_dev_build(version: str) -> bool:
+    """A build from the code rather than a release (0.1.12.dev3+gabc, 0.4.0+local), which is never offered
+    an update (see is_newer)."""
+    parsed = parse_version(version)
+    return parsed is not None and (parsed.is_devrelease or bool(parsed.local))
+
+
+def dev_build_line(installed: str, latest: str) -> str:
+    """What a development build says instead of "You have the latest version": what it is, and the latest
+    release when that's newer than the release the build leads up to."""
+    line = f"This is a development build ({installed})."
+    parsed, base = parse_version(latest), parse_version(release_label(installed))
+    if parsed is not None and base is not None and not parsed.is_prerelease and parsed > base:
+        line += f" The latest release is {latest}."
+    return line
+
+
 def is_newer(latest: str, installed: str) -> bool:
     """`latest` is a newer final release. Never for dev or local installs."""
     new, old = parse_version(latest), parse_version(installed)
@@ -426,8 +443,8 @@ def start_check_due() -> bool:
 
 @dataclass(frozen=True)
 class StartCheck:
-    outcome: str  # "latest", "update", "timeout" or "failed"
-    version: str = ""  # the newer magnacoda, for "update"
+    outcome: str  # "latest", "update", "dev" (a development build), "timeout" or "failed"
+    version: str = ""  # the newer magnacoda, for "update"; the latest release, for "dev"
 
 
 def start_check(fetch: Fetch | None = None, wait: float = START_WAIT) -> StartCheck:
@@ -446,6 +463,8 @@ def start_check(fetch: Fetch | None = None, wait: float = START_WAIT) -> StartCh
         return StartCheck("timeout")
     if not (answered and answered[0]):
         return StartCheck("failed")
+    if is_dev_build(__version__):
+        return StartCheck("dev", load_state().latest.get("magnacoda", ""))
     ours = next((u for u in updates() if u.name == "magnacoda"), None)
     return StartCheck("update", ours.latest) if ours else StartCheck("latest")
 

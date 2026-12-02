@@ -121,6 +121,19 @@ def _plan(packages: list[str], kind: str | None, pipx: str | None, uv: str | Non
     )
 
 
+def release_commands(kind: str, addons: list[str], latest: str) -> list[list[str]]:
+    """What replaces a development build with the latest release, for the user to run (an update never
+    replaces a build being tested). uv and pipx install the newest release; pip needs the version, since it
+    keeps a newer development build."""
+    if kind == UV:
+        with_addons = [arg for name in addons for arg in ("--with", name)]
+        return [["uv", "tool", "install", "--force", "magnacoda", *with_addons]]
+    if kind == PIPX:
+        injects = [["pipx", "inject", "magnacoda", name] for name in addons]
+        return [["pipx", "install", "--force", "magnacoda"], *injects]
+    return [["python", "-m", "pip", "install", f"magnacoda=={latest}"]] if latest else []
+
+
 def shown(command: list[str]) -> str:
     """A command as the user would type it in their own terminal."""
     if os.name == "nt":

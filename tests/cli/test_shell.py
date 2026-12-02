@@ -38,6 +38,7 @@ def test_the_shell_starts_with_a_welcome_and_no_list_of_commands():
     [
         ("latest", "", "You have the latest version."),
         ("update", "0.9.0", "Update to v0.9.0 available (type update)."),
+        ("dev", "", "This is a development build ("),
         ("timeout", "", "Update check timed out. magnacoda will check again at next launch."),
         ("failed", "", "Couldn't check for updates. magnacoda will check again at next launch."),
     ],
