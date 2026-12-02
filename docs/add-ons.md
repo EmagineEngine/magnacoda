@@ -84,6 +84,7 @@ Where an add-on keeps its files:
   ```python
   from importlib import resources
 
+
   def help_text() -> str:
       return (resources.files("example_addon") / "help.md").read_text(encoding="utf-8")
   ```
@@ -97,7 +98,11 @@ An add-on never edits `preferences.ini` itself. It declares its section, and *ma
 ```python
 SECTION = preferences.AddonSection(
     "favorites",
-    (preferences.Setting("max", 10, "How many favorites to keep in favorites.md (1 to 100).", low=1, high=100),),
+    (
+        preferences.Setting(
+            "max", 10, "How many favorites to keep in favorites.md (1 to 100).", low=1, high=100
+        ),
+    ),
 )
 limit = preferences.addon_value(SECTION, "max")  # adds the section if missing; a bad value gives the default
 ```

@@ -11,6 +11,8 @@ from magnacoda.userdir import config_dir, write_private
 
 DEFAULT_HISTORY_MAX = 100
 DEFAULT_RECHECK_LIMIT = 3
+DEFAULT_MENUS = 15
+MENUS_MAX = 200  # what "all" means at most
 _LIMITS = {"history": (0, 1000), "recheck": (0, 100)}
 
 TEMPLATE = f"""# magnacoda preferences.
@@ -40,9 +42,12 @@ show_errors = off
 
 [scan]
 # Quick scans (on or off): leave out the slowest tests that use the page, which watch it for moving
-# content and hover, click and press single keys, saving about 10 seconds a scan. The checklist then
-# leaves those checks to you. A scan's --quick or --thorough overrides it.
+# content, open its menus and dialogs, and hover and press single keys, saving 10 to 60 seconds a scan.
+# The checklist then leaves those checks to you. A scan's --quick or --thorough overrides it.
 quick = off
+# How many buttons and links that might open a menu or dialog each scan clicks: a number, all, or none
+# (none skips menus and dialogs, as after editing only content). A scan's --menus overrides it.
+menus = 15
 # Before the wizard runs a scan, check the page and say about how long the scan will take, offering
 # settings that make it faster (on or off). The check loads the page once, in a few seconds.
 estimate = on
@@ -121,6 +126,7 @@ class Preferences:
     confirm: bool = True
     scans_folder: str = ""
     recheck_limit: int = DEFAULT_RECHECK_LIMIT
+    menus: int | None = DEFAULT_MENUS  # None: all
 
 
 def preferences_path() -> Path:
@@ -208,7 +214,28 @@ def load() -> Preferences:
         confirm=confirm,
         scans_folder=parser.get("scan", "folder", fallback="").strip(),
         recheck_limit=_number(parser, "recheck", "limit", DEFAULT_RECHECK_LIMIT),
+        menus=_menus(parser.get("scan", "menus", fallback=str(DEFAULT_MENUS))),
     )
+
+
+def parse_menus(value: str) -> int | None:
+    """--menus and [scan] menus: a number, "all" (None) or "none" (0). ValueError for anything else."""
+    word = value.strip().lower()
+    if word == "all":
+        return None
+    if word == "none":
+        return 0
+    number = int(word)
+    if number < 0:
+        raise ValueError(value)
+    return min(number, MENUS_MAX)
+
+
+def _menus(value: str) -> int | None:
+    try:
+        return parse_menus(value)
+    except ValueError:
+        return DEFAULT_MENUS
 
 
 def set_ai_engine(choice: AIChoice) -> None:

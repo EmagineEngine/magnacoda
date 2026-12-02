@@ -257,7 +257,8 @@ def test_interaction_problems_become_findings_with_fixes():
     )
     found = interaction_findings(result, "http://x.test/", start=0)
     assert len(found) == len(_INTERACTION_RULES)
-    assert {f.wcag_criteria[0] for f in found} == {"1.4.13", "4.1.2", "2.1.1", "2.2.2", "2.1.4", "2.2.1"}
+    criteria = {f.wcag_criteria[0] for f in found}
+    assert criteria == {"1.4.13", "4.1.2", "2.1.1", "2.2.2", "2.1.4", "2.2.1", "2.4.3", "2.4.11"}
     assert all(
         f.source == "magnacoda" and "{" not in f.description and template_fix(f).summary for f in found
     )

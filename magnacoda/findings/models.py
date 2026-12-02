@@ -321,6 +321,7 @@ class InteractionResult(BaseModel):
     """The interaction tests (browser/hover.py, widgets.py, media.py, shortcuts.py)."""
 
     tested: dict[str, int] = Field(default_factory=dict)  # per test, how many things it tried
+    seconds: dict[str, float] = Field(default_factory=dict)  # per test, the time each of those took
     problems: list[PageProblem] = Field(default_factory=list)
     notes: list[PageNote] = Field(default_factory=list)
 
@@ -380,6 +381,7 @@ class ScanMeta(BaseModel):
     stability_elapsed_ms: int
     stability_reason: str
     quick: bool = False  # the slowest tests that use the page were left out (ScanConfig.quick)
+    menus: int | Literal["all"] = 15  # --menus: how many controls were opened (15 for older scans)
     # The saved login (--storage-state) the scan used: its path only, never its contents, so a recheck
     # can log in the same way. Cookies and headers given on the command line are never kept.
     storage_state: str | None = None

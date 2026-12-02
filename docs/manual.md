@@ -89,7 +89,7 @@ When you exit *magnacoda*, the shortcut's terminal window stays open until you p
 
 *magnacoda*'s settings are in `preferences.ini`, in its settings folder: `~/.config/magnacoda/` on Linux and macOS (or under `$XDG_CONFIG_HOME` if that is set), `%APPDATA%\magnacoda\` on Windows. Each setting has a line saying what it does; edit them in any text editor.
 
-- `[scan]`: asking before a scan, the time estimate, quick scans
+- `[scan]`: asking before a scan, the time estimate, quick scans, how many menus and dialogs to open
 - `[display]`: typing text out, tips, the spinner, showing errors in full
 - `[pager]`: the help viewer, for `help`, `readme`, `docs` and `view`
 - `[review]`: a new tab or window for the review page
@@ -146,7 +146,8 @@ The address can be short, such as `example.com` or `localhost:3000`; see [URL ru
 - **`--level [A|AA|AAA]`**: the WCAG conformance level. Default: AA, the level most laws and organizations ask for.
 - **`--wcag-version [2.0|2.1|2.2]`**: the WCAG version to test against. Default: 2.2. Some laws and contracts still name 2.1.
 - **`--screen [desktop|mobile|both]`**: scan as a desktop (the default) or as a phone. Mobile uses a Pixel 8 Pro profile: small screen, touch, mobile user-agent. `both` scans desktop, then mobile, into one scan, marking problems found on only one; see [Mobile and desktop](#mobile-and-desktop). Dark mode is checked on every scan, in seconds; see [Light and dark mode](#light-and-dark-mode).
-- **`--quick`, `--thorough`**: `--quick` leaves out the slowest tests that use the page (watching for moving content, hovering, clicking, single keys), about 10 seconds a scan, and the checklist leaves those checks to you. `--thorough` runs them. Default: the `quick` setting under `[scan]` in `preferences.ini` (off).
+- **`--quick`, `--thorough`**: `--quick` leaves out the slowest tests that use the page (watching for moving content, opening menus and dialogs, hovering, single keys), 10 to 60 seconds a scan, and the checklist leaves those checks to you. `--thorough` runs them. Default: the `quick` setting under `[scan]` in `preferences.ini` (off).
+- **`--menus NUMBER|all|none`**: how many buttons and links that might open a menu or dialog *magnacoda* clicks (default 15). It checks what each one opens. `none` leaves menus and dialogs out, as after editing only content; `all` clicks every one, within a time limit that grows with the number. The checklist says how many were clicked and leaves the rest to you. Default: the `menus` setting under `[scan]` in `preferences.ini`.
 
 #### AI reasoning
 
@@ -238,7 +239,7 @@ Press the page's **Done** button when you've finished (or `Ctrl+C` in the termin
 
 **How the review page stays private:** it is served by a small web server that *magnacoda* runs on your own computer only while you review (Python's built-in one, so nothing extra is installed). It listens only on `127.0.0.1`, every address includes a new random secret, and requests from other websites are refused, so nothing else can read your scan or tick boxes in your files. The page itself passes *magnacoda*'s own scan at Level AAA, in light and dark.
 
-**Rechecking your fixes.** Once you've fixed some problems, `recheck` (or the **Recheck fixes** button on the review page) tests just the scan's **Fix** items again, on the same page with the same settings, in a few seconds, so there's no need to wait for a whole new scan. The saved checklist is updated in place, with confirmed fixes ticked and problems still there unticked, each with a dated note, and it ends with a summary such as "4 of 6 problems fixed; 2 still fail." A recheck doesn't look for new problems, so scan the page again before release. It also leaves the AI's suggestions (from `--ai semantic`) as they are, for you to judge. Behind a login, it uses the scan's saved login file (`--storage-state`), or the `--cookie` or `--extra-http-header` you give it.
+**Rechecking your fixes.** Once you've fixed some problems, `recheck` (or the **Recheck fixes** button on the review page) tests just the scan's **Fix** items again, on the same page with the same settings, in a few seconds, so there's no need to wait for a whole new scan. The saved checklist is updated in place, with confirmed fixes ticked and problems still there unticked, each with a dated note, and it ends with a summary such as "4 of 6 problems fixed; 2 still fail." A recheck doesn't look for new problems, so scan the page again before release. It also leaves the AI's suggestions (from `--ai semantic`) as they are, for you to judge. Behind a login, it uses the scan's saved login file (`--storage-state`), or the `--cookie` or `--extra-http-header` you give it. It opens as many menus and dialogs as the scan did; `recheck --menus` with a number, `all` or `none` changes that.
 
 **To recheck one scan without choosing,** give its folder: `recheck magnacoda-scans/example.com_20261101-0930`. A scan ends by saying where it was saved. A script or an AI agent must name the scan this way, since there's no one to pick from the list. It can also recheck each scan only three times, so an agent can't keep going round in circles; after that, it's told to stop and report to you. Your own rechecks aren't limited. To change the number, edit `limit` under `[recheck]` in `preferences.ini` (`0` turns the limit off). A new scan of the page starts the count again.
 
@@ -279,7 +280,7 @@ Automated tests can settle only some WCAG success criteria. For every criterion 
 
 ### Beyond axe-core: testing the page as people use it
 
-axe-core reads the page as it is. Many WCAG criteria are about what happens when someone uses it: where the keyboard focus goes and whether it can be seen, what a form does when it's sent, whether the page still works zoomed in. So after axe-core's checks, *magnacoda* uses the page itself, in the same browser. It measures the contrast of field borders and icons, presses `Tab` through it, lays it out again zoomed in and with wider text spacing, sends its forms empty and changes their fields, hovers, clicks and presses single keys. Each test reports problems as **Fix** items under the element, with the change to make, and notes what went right on the element's **Check** items.
+axe-core reads the page as it is. Many WCAG criteria are about what happens when someone uses it: where the keyboard focus goes and whether it can be seen, what a form does when it's sent, whether the page still works zoomed in. So after axe-core's checks, *magnacoda* uses the page itself, in the same browser. It measures the contrast of field borders and icons, presses `Tab` through it, lays it out again zoomed in and with wider text spacing, sends its forms empty and changes their fields, opens its menus and dialogs and checks inside them, hovers, and presses single keys. Each test reports problems as **Fix** items under the element, with the change to make, and notes what went right on the element's **Check** items.
 
 A test tries what it can, not everything a criterion asks, so the third column says what happens when it finds nothing: whether the criterion then counts as passed (with a short follow-up for what's left), or still needs a person.
 
@@ -299,22 +300,24 @@ A test tries what it can, not everything a criterion asks, so the third column s
 | 2.2.1 Timing Adjustable | a page that moves on to another by itself after a delay (a timed redirect) | still needs a person |
 | 2.2.2 Pause, Stop, Hide | content moving by itself with no pause button | still needs a person |
 | 2.4.1 Bypass Blocks | whether the skip link moves the focus | passed, if axe-core agrees |
-| 2.4.3 Focus Order | where the focus jumps back up the page, and elements you can't see that `Tab` still reaches (such as a hidden spam-trap field) | a note for you |
+| 2.4.3 Focus Order | where the focus jumps back up the page; elements you can't see that `Tab` still reaches (such as a hidden spam-trap field); dialogs that don't take the focus, let `Tab` out to the page they cover, or don't give the focus back when `Esc` closes them; menus the next key doesn't go into | a note for you |
 | 2.4.7 Focus Visible | focus that can't be seen | passed, with a follow-up |
-| 2.4.11 Focus Not Obscured | focus hidden under a banner or sticky header | passed, with a follow-up |
+| 2.4.11 Focus Not Obscured | focus hidden under a banner or sticky header, or under a submenu left open | passed, with a follow-up |
 | 3.2.1 On Focus | getting the focus alone loading a page, opening a window or moving the focus | passed, with a follow-up |
 | 3.2.2 On Input | changing a field doing the same | passed, with a follow-up |
 | 3.3.1 Error Identification | forms sent empty: error text missing, or not tied to its field | notes for you |
 | 3.3.3 Error Suggestion | the error messages, shown for you to judge | notes for you |
 | 3.3.8 Accessible Authentication | password fields that refuse pasting, or turn password managers away | notes for you |
-| 4.1.2 Name, Role, Value | expand and collapse buttons whose `aria-expanded` is missing or wrong | still needs a person |
+| 4.1.2 Name, Role, Value | controls that open menus, dialogs or panels: `aria-expanded` missing or wrong, a link or an element with no role doing a button's job, and a dialog with no dialog role (a missing `aria-haspopup` or `aria-controls` gets a note) | still needs a person |
 | 4.1.3 Status Messages | error messages screen readers aren't told about | notes for you |
 
-**Limits.** The tests try typical use rather than everything. They don't fill in forms with real data, explore menus and dialogs once they're open, or see checks that happen on the server. A clean result means none of these problems were seen, so each criterion's follow-up says what's left for you.
+**Menus and dialogs.** *magnacoda* clicks up to 15 controls that might open something: buttons, links to `#`, `<summary>`, and custom controls `Tab` reaches, whether or not they're marked up to say so. A link to another address is never clicked. What opens gets axe-core's checks and the contrast check, and its findings say which control showed them ("seen after clicking ..."). A dialog is checked with the keyboard, too. Inside an open menu, each control that opens a submenu is tried in turn, without closing the one before; a submenu left open on top of the next one is flagged. Links to this same page with other `?...` values come last, in case a script opens them in place (one that loads a page is stopped). Then *magnacoda* closes what it opened: with `Esc`, the control itself, or a close button inside. A recheck opens it again to test those findings.
 
-**Nothing is sent, and nothing changes on the site.** While the page is tried, every request it makes is blocked, so a form that sends itself is noticed without being sent. The page changes only in your browser, after axe-core's checks.
+**Limits.** The tests try typical use rather than everything. They don't fill in forms with real data, open anything more than one level inside a menu, or see checks that happen on the server. A clean result means none of these problems were seen, so each criterion's follow-up says what's left for you.
 
-**Quick scans.** Watching for moving content, hovering, clicking and pressing single keys add about 10 seconds a scan. `--quick` leaves them out, and the checklist then leaves those checks to you.
+**Nothing is sent, and nothing changes on the site.** While the page is tried, every request it makes is blocked, so a form that sends itself is noticed without being sent. While a menu or dialog opens, only what it needs to show itself is fetched: scripts, styles, images and fonts, and data from the site's own address. Nothing else gets through, and nothing that sends anything. The page changes only in your browser, after axe-core's checks.
+
+**Quick scans.** Watching for moving content, opening menus and dialogs, hovering and pressing single keys add 10 to 60 seconds a scan, depending on how many controls the page has. `--quick` leaves them out, and the checklist then leaves those checks to you. `--menus none` leaves out only the menus and dialogs. When a page has more controls that might open something than a scan opens, the time estimate before the scan says so and asks whether to open them all.
 
 ### A note on coverage
 
@@ -456,7 +459,7 @@ magnacoda scan https://staging.example.com --fail-on serious --scans-dir magnaco
 - **`-o FILE`** also writes the results to a file name of your choosing, since each scan folder is named after the site and the time; an existing file is replaced. `-o -` prints the JSON instead, for another program to read (the short summary goes to standard error, so it doesn't mix in).
 - **`--fail-on`** sets which problems fail the run (`critical`, `serious`, the default, `moderate`, `minor`, or `none`). The exit codes: 0 when nothing at or above `--fail-on` was found, 1 when something was, and 2 when the scan couldn't finish, such as a page that couldn't be loaded (it always says why: "Error: ..."). When the output isn't a terminal, as in a script or CI log, a last line also explains the code, such as "Exit code 1: 2 problems at or above serious." An unexpected error also exits with 2 and prints one short message; `errors` shows the details, or run the scan again with `-v`. `--fail-on none` always exits 0 after a scan. `Ctrl+C` stops a scan at any point, saves nothing and exits with 130; in the shell it says "Cancelled." and returns to the prompt.
 - **`--show-findings`** prints the full findings into the log, besides the short summary.
-- **`--quick`** leaves out the slowest tests that use the page, for about 10 seconds a scan.
+- **`--quick`** leaves out the slowest tests that use the page, saving 10 to 60 seconds a scan.
 - **Nothing else happens:** no question is asked, the daily check for updates and news never runs in CI or when output isn't a terminal, and nothing is sent to an AI unless you add `--ai` (then also `-y`, to accept the consent question in advance, and an `ANTHROPIC_API_KEY`).
 
 Every option is in [Scan options](#scan-options) and [Advanced scan options](#advanced-scan-options), and listed briefly in `help scan` and `help advanced`. An option *magnacoda* doesn't have gets a one-line error, and the run exits with code 2.

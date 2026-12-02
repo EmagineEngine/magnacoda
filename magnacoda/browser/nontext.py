@@ -28,7 +28,9 @@ LIMIT = 60  # of each kind, per page
 
 _SCRIPT = (
     """
-(limit) => {
+([limit, within]) => {
+    const root = within ? document.querySelector(within) : document;
+    if (!root) return { fields: [], icons: [] };
 """
     + PAGE_HELPERS
     + """
@@ -101,7 +103,7 @@ _SCRIPT = (
     const fields = [];
     let fieldCount = 0;
     const skip = ['hidden', 'submit', 'button', 'reset', 'image', 'file', 'range', 'color'];
-    for (const el of document.querySelectorAll('input, select, textarea')) {
+    for (const el of root.querySelectorAll('input, select, textarea')) {
         if (fieldCount >= limit) break;
         if (el.localName === 'input' && skip.includes(el.type)) continue;
         if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
@@ -132,7 +134,7 @@ _SCRIPT = (
 
     const icons = [];
     const shapes = 'path, circle, rect, ellipse, line, polyline, polygon, text, use';
-    for (const svg of document.querySelectorAll('svg')) {
+    for (const svg of root.querySelectorAll('svg')) {
         if (icons.length >= limit) break;
         if (svg.parentElement && svg.parentElement.closest('svg')) continue;
         const box = svg.getBoundingClientRect();
@@ -216,10 +218,11 @@ def _note(result: NonTextResult, item: dict[str, Any], kind: str, color: str) ->
         )
 
 
-def check_nontext_contrast(page: Page) -> NonTextResult:
-    """Measure field borders and inline SVG icons against what's behind them (1.4.11)."""
+def check_nontext_contrast(page: Page, within: str | None = None) -> NonTextResult:
+    """Measure field borders and inline SVG icons against what's behind them (1.4.11); with `within`, only
+    inside the element that CSS selector finds."""
     try:
-        found = page.evaluate(_SCRIPT, LIMIT)
+        found = page.evaluate(_SCRIPT, [LIMIT, within])
     except Exception:  # noqa: BLE001 - a page that can't be measured is left to the checklist
         return NonTextResult()
     return judge(found)

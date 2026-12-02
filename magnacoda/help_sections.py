@@ -334,6 +334,19 @@ class NoSuchSection(click.ClickException):
         return f"{self.what} has no section named '{self.wanted}'."
 
 
+def place(name: str | None) -> str | None:
+    """`name` when help has a section or a command entry by that name (what show_help opens at), else
+    None."""
+    if not name:
+        return None
+    names, bodies = load_help()
+    if name.lower() in (n.lower() for n in names):  # exactly: "command" isn't "commands"
+        return name
+    if any(command_entries(bodies[n]).get(name.lower()) for n in names):
+        return name
+    return None
+
+
 def show_help(ctx: click.Context, section: str | None = None) -> None:
     """Entry point for `help` and `--help`: all sections, starting at the overview (or at `section`).
     A name that names no section but an entry (`help login`, `help ?`) opens on that entry, the commands

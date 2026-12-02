@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Menus and dialogs</title>
+<style>
+  body { font: 16px sans-serif; color: #222; background: #fff; }
+  [hidden] { display: none !important; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; }
+  .box { background: #fff; padding: 24px; width: 420px; }
+  #pointer { cursor: pointer; display: inline-block; }
+  #faint { border: 1px solid #ddd; }
+  .shop { position: relative; }
+  #shop-menu { position: relative; height: 140px; }
+  .sub { position: absolute; left: 0; top: 40px; margin: 0; padding: 8px; width: 200px; background: #fff; z-index: 3; }
+  .sub.under { z-index: 2; }
+  .sub.aside { left: 320px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Menus and dialogs</h1>
+  <p><a id="jump" href="#end">Jump to the end</a> <a href="/elsewhere.html">Elsewhere</a></p>
+
+  <nav aria-label="Site">
+    <button id="good-menu" type="button" aria-expanded="false" aria-controls="good-list">Services</button>
+    <ul id="good-list" hidden><li><a href="/a.html">Audits</a></li><li><a href="/b.html">Training</a></li></ul>
+
+    <a id="link-menu" href="#">Products</a>
+    <ul id="link-list" hidden><li><a href="/c.html">Scanner</a></li><li><a href="/d.html">Checklist</a></li></ul>
+
+    <span id="pointer" tabindex="0">Resources</span>
+    <ul id="pointer-list" hidden><li><a href="/e.html">Guides</a></li><li><a href="/f.html">Videos</a></li></ul>
+
+    <div class="shop"><button id="shop" type="button" aria-expanded="false" aria-controls="shop-menu">Shop</button>
+      <div id="shop-menu" hidden>
+        <button id="clothes" type="button" aria-expanded="false" aria-controls="clothes-list">Clothes</button>
+        <ul id="clothes-list" class="sub" hidden><li><a href="/l.html">Shirts</a></li><li><a href="/m.html">Coats</a></li></ul>
+        <button id="shoes" type="button" aria-expanded="false" aria-controls="shoes-list">Shoes</button>
+        <ul id="shoes-list" class="sub under" hidden><li><a href="/n.html">Boots</a></li><li><a href="/o.html">Sandals</a></li></ul>
+        <button id="bags" type="button" aria-expanded="false" aria-controls="bags-list">Bags</button>
+        <ul id="bags-list" class="sub aside" hidden><li><a href="/p.html">Totes</a></li><li><a href="/q.html">Backpacks</a></li></ul>
+      </div>
+    </div>
+
+    <button id="far-menu" type="button" aria-expanded="false" aria-controls="far-list">Company</button>
+  </nav>
+
+  <p>
+    <button id="good-dialog" type="button" aria-haspopup="dialog">Subscribe</button>
+    <button id="bad-dialog" type="button">Contact us</button>
+    <button id="leaky-dialog" type="button">Sign up</button>
+  </p>
+  <p><a id="query-panel" href="?p=details">Shipping details</a> <a id="query-page" href="?page=2">Page 2</a></p>
+  <section id="details" hidden><h2>Shipping</h2><p>We ship in two days.</p><img src="blue.png" width="20" height="20"></section>
+  <p id="end">The end. <a href="/g.html">More</a> <a href="/h.html">Even more</a></p>
+</main>
+
+<ul id="far-list" hidden><li><a href="/i.html">About</a></li><li><a href="/j.html">Jobs</a></li></ul>
+
+<dialog id="native" aria-labelledby="native-title">
+  <h2 id="native-title">Subscribe</h2>
+  <button id="native-close" type="button" autofocus>Close</button>
+  <img src="red.png" width="20" height="20">
+  <label>Email <input id="faint" type="email"></label>
+</dialog>
+
+<div id="fake" class="overlay" hidden>
+  <div class="box"><h2>Contact us</h2><p>Write to us any time.</p><a href="/k.html">Form</a> <button id="fake-close" type="button">Close</button></div>
+</div>
+
+<div id="leaky" class="overlay" role="dialog" aria-modal="true" aria-label="Sign up" hidden>
+  <div class="box"><h2>Sign up</h2><button id="leaky-first" type="button">Start</button> <button id="leaky-close" type="button">Close</button></div>
+</div>
+
+<script>
+  const toggle = (button, list, aria) => button.addEventListener("click", (event) => {
+    event.preventDefault();
+    const open = list.hidden;
+    list.hidden = !open;
+    if (aria) button.setAttribute("aria-expanded", String(open));
+  });
+  toggle(document.getElementById("good-menu"), document.getElementById("good-list"), true);
+  toggle(document.getElementById("link-menu"), document.getElementById("link-list"), false);
+  toggle(document.getElementById("pointer"), document.getElementById("pointer-list"), false);
+  document.getElementById("pointer").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") document.getElementById("pointer").click();
+  });
+  // Submenus that never close each other: Clothes stays open over Shoes; Bags opens beside them.
+  for (const name of ["shop", "clothes", "shoes", "bags"]) {
+    const list = document.getElementById(name === "shop" ? "shop-menu" : name + "-list");
+    toggle(document.getElementById(name), list, true);
+  }
+  toggle(document.getElementById("far-menu"), document.getElementById("far-list"), true);
+
+  const native = document.getElementById("native");
+  document.getElementById("good-dialog").addEventListener("click", () => native.showModal());
+  document.getElementById("native-close").addEventListener("click", () => native.close());
+
+  const fake = document.getElementById("fake");
+  document.getElementById("bad-dialog").addEventListener("click", () => { fake.hidden = false; });
+  document.getElementById("fake-close").addEventListener("click", () => { fake.hidden = true; });
+
+  const leaky = document.getElementById("leaky");
+  document.getElementById("leaky-dialog").addEventListener("click", () => {
+    leaky.hidden = false;
+    document.getElementById("leaky-first").focus();
+  });
+  document.getElementById("leaky-close").addEventListener("click", () => { leaky.hidden = true; });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !leaky.hidden) { leaky.hidden = true; document.body.focus(); }
+  });
+
+  // A link a script opens in place, with an address of its own; going back closes it.
+  const details = document.getElementById("details");
+  document.getElementById("query-panel").addEventListener("click", (event) => {
+    event.preventDefault();
+    history.pushState({}, "", "?p=details");
+    details.hidden = false;
+  });
+  window.addEventListener("popstate", () => { details.hidden = !location.search.includes("p=details"); });
+</script>
+</body>
+</html>

@@ -466,6 +466,45 @@ _INTERACTION_RULES: dict[str, tuple[str, str, WcagLevel, Severity, str, str]] = 
         "Clicking it shows {detail}, but it has no aria-expanded, so screen reader users aren't told that "
         "it opens and closes something, or whether it's open",
     ),
+    "opener-is-link": (
+        "magnacoda/link-opens-content", "4.1.2", "A", "moderate", "name-role-value.html",
+        "Clicking this link shows {detail} on the same page instead of going somewhere, so screen readers "
+        "announce a link where it works as a button",
+    ),
+    "opener-no-role": (
+        "magnacoda/opener-without-role", "4.1.2", "A", "serious", "name-role-value.html",
+        "Clicking it shows {detail}, but it has no role, so screen readers don't announce it as a button",
+    ),
+    "dialog-no-role": (
+        "magnacoda/dialog-without-role", "4.1.2", "A", "serious", "name-role-value.html",
+        "Clicking it opens {detail}, which looks like a dialog (it covers the page or takes the focus) but "
+        "has no dialog role, so screen readers don't announce it as one",
+    ),
+    "dialog-focus-not-moved": (
+        "magnacoda/dialog-focus-not-moved", "2.4.3", "A", "moderate", "focus-order.html",
+        "Clicking it opens the dialog {detail}, but the keyboard focus stays behind it, so keyboard and "
+        "screen reader users start outside the dialog",
+    ),
+    "dialog-focus-escapes": (
+        "magnacoda/dialog-focus-escapes", "2.4.3", "A", "serious", "focus-order.html",
+        "Clicking it opens the dialog {detail}, and Tab moves the focus out of it to the page the dialog "
+        "covers",
+    ),
+    "focus-not-returned": (
+        "magnacoda/focus-not-returned", "2.4.3", "A", "moderate", "focus-order.html",
+        "Clicking it opens the dialog {detail}. When Escape closes it, the focus doesn't come back to this "
+        "control, so keyboard users lose their place",
+    ),
+    "opened-out-of-order": (
+        "magnacoda/opened-out-of-order", "2.4.3", "A", "moderate", "focus-order.html",
+        "Clicking it opens {detail}, but the next key (Tab, or Down in a menu) doesn't go into it, so "
+        "keyboard users have to look for it elsewhere on the page",
+    ),
+    "submenu-covered": (
+        "magnacoda/submenu-covered", "2.4.11", "AA", "moderate", "focus-not-obscured-minimum.html",
+        "Opening this submenu leaves {detail} open on top of it, covering its first item, so the keyboard "
+        "focus can go where no one can see it",
+    ),
     "click-only": (
         "magnacoda/click-only", "2.1.1", "A", "serious", "keyboard.html",
         "It reacts to a mouse click, but Tab can't reach it, so keyboard users can't use it",

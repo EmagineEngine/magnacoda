@@ -60,3 +60,11 @@ def test_quick_scans_are_off_unless_turned_on_under_scan():
     assert "[scan]" in path.read_text() and "quick = off" in path.read_text()
     path.write_text(path.read_text().replace("quick = off", "quick = on"))
     assert preferences.load().quick is True
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [("15", 15), ("all", None), ("None", 0), ("0", 0), ("9999", 200), ("lots", 15)]
+)
+def test_menus_is_a_number_all_or_none(value, expected):
+    _write(f"[scan]\nmenus = {value}\n")
+    assert preferences.load().menus == expected

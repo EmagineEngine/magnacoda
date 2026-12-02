@@ -20,19 +20,19 @@ def test_the_estimate_adds_up_the_parts_for_each_scan():
     thorough = estimate.estimate(PROBE, estimate.Choices(scans=4, ai="explain"))
     assert thorough.total == thorough.per_scan * 4 and thorough.parts["AI"] == 30.0
     quick = estimate.estimate(PROBE, estimate.Choices(scans=4, quick=True, ai="explain"))
-    assert "moving content, hovering, clicking and single keys" not in quick.parts
+    assert "moving content, menus and dialogs, hovering and single keys" not in quick.parts
     assert quick.total < thorough.total
     assert estimate.duration(42) == "about 40 seconds" and estimate.duration(100) == "about 1 min 40 s"
     assert estimate.duration(2) == "about 5 seconds" and estimate.duration(120) == "about 2 min"
 
 
-def _wizard(monkeypatch, picks: str, **answers):
+def _wizard(monkeypatch, picks: str, probe=PROBE, **answers):
     """The wizard, then "Run this scan now?" yes; the scan then checks the page (faked) and asks."""
     from magnacoda.browser import redirects
     from tests.cli.test_screen import _fake_run
 
     seen, scanned = [], []
-    monkeypatch.setattr(estimate, "probe_page", lambda config: seen.append(config) or PROBE)
+    monkeypatch.setattr(estimate, "probe_page", lambda config: seen.append(config) or probe)
     load = preferences.load
     monkeypatch.setattr(preferences, "load", lambda: dataclasses.replace(load(), quick=False, estimate=True))
     monkeypatch.setattr(cli, "_is_interactive", lambda: True)
@@ -49,15 +49,15 @@ def test_the_wizard_says_how_long_and_offers_faster_settings(monkeypatch, tmp_pa
     assert seen[0].url == "https://example.com" and seen[0].screen == "desktop"  # as the first scan sees it
     assert out.index("Run this scan now?") < out.index("Estimated time: about")  # the scan says it
     assert "(desktop and mobile, about" in out
-    assert "1. Quick scan" in out and "2. Desktop only" in out and "4. No AI" in out
-    assert "3. Light mode only, not dark mode" in out
+    assert "1. Quick scan" in out and "2. No menus and dialogs" in out and "3. Desktop only" in out
+    assert "4. Light mode only, not dark mode" in out and "5. No AI" in out
 
 
 def test_picking_settings_runs_the_scan_with_them_and_history_keeps_them(monkeypatch, tmp_path):
     from magnacoda import history
 
     monkeypatch.chdir(tmp_path)
-    out, seen, scanned = _wizard(monkeypatch, "1 2\n", url="example.com", screen="both")
+    out, seen, scanned = _wizard(monkeypatch, "1 3\n", url="example.com", screen="both")
     assert "--quick" in out.split("Equivalent command:")[-1]
     assert len(seen) == 1  # the page is checked once, not again for the faster scan
     assert scanned and all(config.quick for config in scanned) and len(scanned) == 1  # desktop only
@@ -148,3 +148,32 @@ def test_faster_settings_are_offered_by_the_time_that_is_shown(monkeypatch, tmp_
         monkeypatch.setattr(estimate, "estimate", lambda probe, choices, fixed=fixed: fixed)
         out, _ = _typed_scan(monkeypatch, "")
         assert ("To go faster" in out) is offered and ("Start the scan?" in out) is not offered, total
+
+
+def test_the_estimate_counts_only_the_controls_the_scan_opens():
+    many = dataclasses.replace(PROBE, toggles=40)
+
+    def part(menus):
+        parts = estimate.estimate(many, estimate.Choices(menus=menus)).parts
+        return parts["moving content, menus and dialogs, hovering and single keys"]
+
+    assert part(0) < part(15) < part(None)
+
+
+def test_a_page_with_more_controls_than_the_scan_opens_asks_about_the_rest(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    many = dataclasses.replace(PROBE, toggles=40)
+    out, _, scanned = _wizard(monkeypatch, "y\n\n", probe=many, url="example.com")
+    assert (
+        "The page has 40 buttons and links that might open a menu or dialog; the scan clicks the first 15."
+        in out
+    )
+    assert "Click all 40? It takes about" in out and "longer." in out
+    assert scanned and scanned[0].menus is None  # all
+    assert "--menus all" in out.split("Equivalent command:")[-1]
+
+
+def test_menus_none_is_one_of_the_faster_settings(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    _, _, scanned = _wizard(monkeypatch, "2\n", url="example.com")
+    assert scanned and scanned[0].menus == 0

@@ -604,7 +604,7 @@ def _example(example: FeatureExample) -> str:
     return _code(example.selector) + (f' ("{_plain(example.hint)}")' if example.hint else "")
 
 
-_QUICK = "; a quick scan (no watching for moving content, hovering, clicking or single keys)"
+_QUICK = "; a quick scan (no moving content, menus and dialogs, hovering or single keys)"
 
 
 def to_markdown(report: ScanReport) -> str:

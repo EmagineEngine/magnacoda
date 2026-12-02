@@ -206,7 +206,7 @@ def test_a_scan_announces_its_steps_in_order(fixture_server):
         "looking at the form fields",
         "sending the forms empty",
         "trying the form fields",
-        "hovering, clicking and pressing single keys",
+        "opening menus and dialogs, hovering and pressing single keys",
         "finding the CSS behind the problems",
     ]
 
@@ -294,7 +294,7 @@ def test_forms_sent_empty_show_how_their_errors_are_handled_and_nothing_reaches_
     assert all("/form_errors.html" in line for line in requests), requests
 
 
-def _scan_recording(page: str, quick: bool = True):
+def _scan_recording(page: str, quick: bool = True, **settings):
     """Scan a test page with a server of its own that records every request it gets."""
     import functools
     import threading
@@ -311,7 +311,9 @@ def _scan_recording(page: str, quick: bool = True):
     server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Recording, directory=str(FIXTURES_DIR)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        report = run_scan(ScanConfig(url=f"http://127.0.0.1:{server.server_address[1]}/{page}", quick=quick))
+        report = run_scan(
+            ScanConfig(url=f"http://127.0.0.1:{server.server_address[1]}/{page}", quick=quick, **settings)
+        )
     finally:
         server.shutdown()
     return report, requests
@@ -404,6 +406,51 @@ def test_field_borders_and_icons_are_measured_for_non_text_contrast():
     assert underline.css[0].declaration == "border-bottom: 2px solid #ccc"  # not the earlier "border: 0"
 
 
+def test_menus_opens_only_that_many_and_says_so_on_the_checklist():
+    report, _ = _scan_recording("opened.html", quick=False, menus=3)
+    assert report.interaction.tested["toggles"] == 3
+    assert report.meta.menus == 3  # saved, so a recheck opens as many
+    untested = [n.note for n in report.interaction.notes if not n.element.selector and n.num == "4.1.2"]
+    assert len(untested) == 1 and untested[0].startswith(" *3 of the ")
+    assert "as `--menus` allows" in untested[0]
+
+
+def test_menus_and_dialogs_are_opened_checked_inside_and_closed_again():
+    report, requests = _scan_recording("opened.html", quick=False)
+    problems = {(p.element.selector, p.kind) for p in report.interaction.problems}
+    assert problems == {
+        ("#link-menu", "toggle-no-expanded"),
+        ("#link-menu", "opener-is-link"),
+        ("#pointer", "toggle-no-expanded"),
+        ("#pointer", "opener-no-role"),
+        ("#far-menu", "opened-out-of-order"),
+        ("#bad-dialog", "dialog-no-role"),
+        ("#bad-dialog", "dialog-focus-not-moved"),
+        ("#leaky-dialog", "dialog-focus-escapes"),
+        ("#leaky-dialog", "focus-not-returned"),
+        ("#shoes", "submenu-covered"),  # Clothes stays open on top of it
+    }  # the marked-up menu and the native <dialog> are fine; the jump link and the other link aren't opened
+    notes = {(n.element.selector, n.note.split(" ")[0]) for n in report.interaction.notes if n.num == "4.1.2"}
+    assert notes == {("#bad-dialog", "Escape"), ("#leaky-dialog", "It")}  # no aria-haspopup
+    left_open = [n.note for n in report.interaction.notes if n.element.selector == "#bags"]
+    assert left_open == ['Opening it left the submenu of "Shoes" open. Not a WCAG failure by itself, as long '
+                         "as nothing covers what's in use."]  # fmt: skip
+    covered = next(f for f in report.findings if f.rule_id == "magnacoda/submenu-covered")
+    assert 'the submenu of "Clothes"' in covered.description
+    inside = {(f.rule_id, f.selector) for f in report.findings if (f.check_data or {}).get("openedBy")}
+    assert {
+        ("image-alt", 'img[src$="red.png"]'),
+        ("magnacoda/field-border-contrast", "#faint"),
+        ("image-alt", 'img[src$="blue.png"]'),  # in what the ?p=details link opens in place
+    } <= inside  # the ?page=2 link really loads a page, so it's stopped and skipped
+    alt = next(f for f in report.findings if f.selector == 'img[src$="red.png"]')
+    assert alt.description.endswith('(seen after clicking "Subscribe")')
+    assert {e.num: e for e in report.checklist}["1.1.1"].status == "failed"  # found only in the dialog
+    assert all(
+        any(f"/{name}" in line for name in ("opened.html ", "red.png", "blue.png")) for line in requests
+    )
+
+
 def test_hovering_clicking_moving_content_tracks_and_single_keys():
     report, requests = _scan_recording("interaction.html", quick=False)
     result = report.interaction
@@ -438,7 +485,7 @@ def test_a_quick_scan_leaves_out_the_slow_checks(fixture_server):
     with progress.listening(heard.append):
         report = run_scan(ScanConfig(url=f"{fixture_server}/interaction.html"))
     assert report.meta.quick and report.interaction is not None and not report.interaction.problems
-    assert "hovering, clicking and pressing single keys" not in heard
+    assert "opening menus and dialogs, hovering and pressing single keys" not in heard
     assert "watching for content that moves by itself" not in heard
     assert any(note.num == "1.2.3" for note in report.interaction.notes)  # quick checks still run
 

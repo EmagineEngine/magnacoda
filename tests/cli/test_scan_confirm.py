@@ -64,7 +64,7 @@ def test_nothing_is_asked_with_options_with_y_without_a_person_or_with_confirm_o
 
 def test_how_to_cancel_comes_before_the_question_and_q_cancels(monkeypatch, tmp_path):
     text, seen = _scan(monkeypatch, tmp_path, answer="q")
-    assert text.index("Ctrl+C or q cancels at any time, ? for hints.") < text.index(DEFAULTS)
+    assert text.index("Ctrl+C or q cancels at any time, ? for hints, or type help.") < text.index(DEFAULTS)
     assert "Cancelled" in text and seen == []
 
 

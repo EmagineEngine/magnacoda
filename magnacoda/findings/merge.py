@@ -240,6 +240,8 @@ def _merge_page_results(base: ScanReport, others: list[ScanReport]) -> None:
             interaction, more_tries = base.interaction, other.interaction
             for name, count in more_tries.tested.items():
                 interaction.tested[name] = max(interaction.tested.get(name, 0), count)
+            for name, seconds in more_tries.seconds.items():
+                interaction.seconds.setdefault(name, seconds)
             interaction.problems = _union(
                 [*interaction.problems, *more_tries.problems],
                 lambda p: (p.element.selector, p.kind, p.detail if not p.element.selector else ""),

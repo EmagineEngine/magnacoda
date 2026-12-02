@@ -1,11 +1,10 @@
 """Click the page's controls (axe-core never clicks).
 
-- 4.1.2: aria-expanded must change when the control opens or closes something. Disclosure buttons
-  without it are listed too (tabs, carousel arrows and dialogs excepted).
+- Menus, dialogs and panels: opened, checked and closed again by browser/opened.py.
 - 2.1.1: click handlers on elements Tab can't reach, and custom controls that ignore Enter/Space.
   Handlers come from the DevTools protocol, so Firefox only sees onclick attributes.
 
-Runs last with requests blocked; each control is clicked again to put it back.
+Runs last with requests blocked.
 """
 
 from __future__ import annotations
@@ -17,79 +16,14 @@ from playwright.sync_api import CDPSession, Page
 from magnacoda.browser.blocking import blocked
 from magnacoda.browser.features import PAGE_HELPERS
 from magnacoda.browser.hover import VISIBILITY_HELPERS
+from magnacoda.browser.opened import Inside, open_and_test
 from magnacoda.findings.models import FeatureExample, InteractionResult, PageProblem
+from magnacoda.preferences import DEFAULT_MENUS
 
-TOGGLE_LIMIT = 10
 CLICK_LIMIT = 40
 _SETTLE_MS = 250
-_MARK = "data-magnacoda-widget"
 _CLICK_MARK = "data-magnacoda-clickable"
 _POINTER_EVENTS = {"click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"}
-
-_FIND_TOGGLES_SCRIPT = (
-    """
-([limit, mark]) => {
-"""
-    + PAGE_HELPERS
-    + VISIBILITY_HELPERS
-    + """
-    const notToggles = new RegExp('\\b(next|prev|previous|slide|close|dismiss|submit|send|search|'
-        + 'log ?in|sign ?in)\\b|[‹›←→]', 'i');
-    const found = [];
-    const candidates = document.querySelectorAll(
-        '[aria-expanded], button, [role="button"]');
-    for (const el of candidates) {
-        if (found.length >= limit) break;
-        if (!shown(el) || el.disabled) continue;
-        if (el.closest('[role="tablist"], [role="dialog"], [aria-modal="true"]')) continue;
-        const expanded = el.getAttribute('aria-expanded');
-        if (expanded === null) {
-            // A plain button: only one that doesn't send a form or name an action it obviously isn't.
-            if (el.localName === 'button' && el.form && el.type !== 'button') continue;
-            if (el.hasAttribute('aria-haspopup') || el.hasAttribute('aria-pressed')) continue;
-            const text = [el.getAttribute('aria-label'), el.innerText, el.title].join(' ');
-            if (notToggles.test(text)) continue;
-        }
-        el.setAttribute(mark, String(found.length));
-        const controls = (el.getAttribute('aria-controls') || '').split(/\\s+/).filter(Boolean)[0];
-        found.push({ selector: selectorFor(el), hint: hintFor(el), html: htmlOf(el), expanded, controls });
-    }
-    return found;
-}
-"""
-)
-
-_STATE_SCRIPT = (
-    """
-([index, mark, controls]) => {
-"""
-    + VISIBILITY_HELPERS
-    + """
-    const el = document.querySelector(`[${mark}="${index}"]`);
-    const target = controls ? document.getElementById(controls) : null;
-    return {
-        expanded: el ? el.getAttribute('aria-expanded') : null,
-        target: target ? shown(target) : null,
-    };
-}
-"""
-)
-
-_SNAPSHOT_SCRIPT = "() => {" + VISIBILITY_HELPERS + " snapshot(); }"
-
-_APPEARED_SCRIPT = (
-    """
-() => {
-"""
-    + PAGE_HELPERS
-    + VISIBILITY_HELPERS
-    + """
-    const content = fresh(40, 16)
-        .filter((el) => !el.closest('[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog'));
-    return content.length ? hintFor(content[0]) || 'more content' : null;
-}
-"""
-)
 
 # Outermost elements with a pointer cursor that Tab can't reach (nothing focusable in or around them).
 _FIND_CLICKABLE_SCRIPT = (
@@ -166,65 +100,14 @@ _KEY_RESULT_SCRIPT = """
 """
 
 
-def try_widgets(page: Page, result: InteractionResult) -> None:
-    """Click the toggles (4.1.2), and look for controls only the mouse can use (2.1.1)."""
-    with blocked(page, (_MARK, _CLICK_MARK)):
-        _toggles(page, result)
+def try_widgets(
+    page: Page, result: InteractionResult, inside: Inside | None = None, menus: int | None = DEFAULT_MENUS
+) -> None:
+    """Open what up to `menus` controls open (browser/opened.py; None: all, 0: none), and look for controls
+    only the mouse can use (2.1.1)."""
+    open_and_test(page, result, inside, menus)
+    with blocked(page, (_CLICK_MARK,)):
         _mouse_only(page, result)
-
-
-def _toggles(page: Page, result: InteractionResult) -> None:
-    try:
-        toggles = page.evaluate(_FIND_TOGGLES_SCRIPT, [TOGGLE_LIMIT, _MARK])
-    except Exception:  # noqa: BLE001
-        return
-    result.tested["toggles"] = len(toggles)
-    for index, toggle in enumerate(toggles):
-        locator = page.locator(f'[{_MARK}="{index}"]')
-        args = [index, _MARK, toggle["controls"]]
-        try:
-            # Hover first, so a tooltip the pointer brings up isn't taken for what the click opened.
-            locator.hover(timeout=2000)
-            page.wait_for_timeout(_SETTLE_MS)
-            before = page.evaluate(_STATE_SCRIPT, args)
-            page.evaluate(_SNAPSHOT_SCRIPT)
-            locator.click(timeout=2000)
-            page.wait_for_timeout(_SETTLE_MS)
-            after = page.evaluate(_STATE_SCRIPT, args)
-            appeared = page.evaluate(_APPEARED_SCRIPT)
-        except Exception:  # noqa: BLE001 - a control that can't be clicked is just skipped
-            continue
-        element = FeatureExample(selector=toggle["selector"], hint=toggle["hint"])
-        opened = appeared is not None or (
-            before["target"] is not None and before["target"] != after["target"]
-        )
-        if toggle["expanded"] is not None:
-            if opened and after["expanded"] == before["expanded"]:
-                result.problems.append(
-                    PageProblem(
-                        element=element,
-                        kind="expanded-stale",
-                        detail=str(before["expanded"]),
-                        html=toggle["html"],
-                    )
-                )
-        elif appeared is not None:
-            result.problems.append(
-                PageProblem(
-                    element=element, kind="toggle-no-expanded", detail=f'"{appeared}"', html=toggle["html"]
-                )
-            )
-        _put_back(page, locator, changed=opened or after["expanded"] != before["expanded"])
-
-
-def _put_back(page: Page, locator, changed: bool) -> None:  # type: ignore[no-untyped-def]
-    try:
-        if changed:
-            locator.click(timeout=2000)
-            page.wait_for_timeout(_SETTLE_MS)
-        page.keyboard.press("Escape")
-    except Exception:  # noqa: BLE001
-        pass
 
 
 def _listeners(cdp: CDPSession | None, index: int) -> set[str]:

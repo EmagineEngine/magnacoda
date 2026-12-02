@@ -377,6 +377,44 @@ for _rule in (
     "magnacoda/hover-not-dismissible",
 ):
     _TEMPLATES[_rule] = _fixed(_hover_fix, _hover_snippet)
+_TEMPLATES["magnacoda/link-opens-content"] = _fixed(
+    'Use a `<button type="button">` for something that opens content on the same page; keep links for '
+    'going somewhere. (Or add `role="button"` and make Space work it too.)',
+    '<button type="button" aria-expanded="false" aria-controls="more">More</button>',
+)
+_TEMPLATES["magnacoda/opener-without-role"] = _fixed(
+    'Make it a `<button type="button">`, which brings the role, Tab and the Enter and Space keys with it.',
+    '<button type="button" aria-expanded="false" aria-controls="more">More</button>',
+)
+_TEMPLATES["magnacoda/dialog-without-role"] = _fixed(
+    'Use a `<dialog>` opened with `showModal()`, or give the container `role="dialog"`, '
+    '`aria-modal="true"` and a name from its heading.',
+    '<div role="dialog" aria-modal="true" aria-labelledby="dialog-title">\n'
+    '  <h2 id="dialog-title">Sign up</h2>\n  ...\n</div>',
+)
+_TEMPLATES["magnacoda/dialog-focus-not-moved"] = _fixed(
+    "When the dialog opens, move the focus into it: to its first field or button, or to the dialog itself "
+    'with `tabindex="-1"`. A `<dialog>` opened with `showModal()` does this by itself.',
+    "dialog.showModal();",
+)
+_TEMPLATES["magnacoda/dialog-focus-escapes"] = _fixed(
+    "Keep Tab inside the dialog while it's open: use a `<dialog>` opened with `showModal()`, or make the "
+    "rest of the page `inert` while the dialog is open.",
+    "document.querySelector('main').inert = true;",
+)
+_TEMPLATES["magnacoda/focus-not-returned"] = _fixed(
+    "When the dialog closes, put the focus back on the control that opened it. A `<dialog>` opened with "
+    "`showModal()` does this by itself.",
+    "dialog.addEventListener('close', () => opener.focus());",
+)
+_TEMPLATES["magnacoda/opened-out-of-order"] = _fixed(
+    "Put what it opens right after the control in the HTML, so Tab goes into it next. (In a "
+    '`role="menu"`, move the focus into the menu when it opens, or on the Down arrow.)',
+)
+_TEMPLATES["magnacoda/submenu-covered"] = _fixed(
+    "Close the other submenus when one opens (and set their `aria-expanded` to `false`), so only one is "
+    "open at a time.",
+)
 _TEMPLATES["magnacoda/expanded-not-updated"] = _fixed(
     'Set `aria-expanded` to `"true"` when it opens what it controls and back to `"false"` when it closes '
     "it, in the same script that shows and hides it.",

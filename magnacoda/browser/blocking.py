@@ -4,6 +4,8 @@ In the page itself, a load of another page is cancelled before it starts (the Na
 submission is stopped after the page's own submit handlers have run, and `form.submit()` and `window.open`
 are no-ops that only record the attempt. Behind that, every request is blocked: a page load gets an empty
 204 so the browser stays put, everything else is aborted. That's what makes the tests safe on live sites.
+While menus and dialogs open, GET requests for what shows them (scripts, styles, images, fonts and the
+page's own data) get through; nothing that sends anything does.
 
 Stopping loads in the page matters since Playwright 1.64: after a load answered with a 204, its next action
 on the page waits for that load to finish, which it never does.
@@ -14,6 +16,7 @@ from __future__ import annotations
 import contextlib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from urllib.parse import urlparse
 
 from playwright.sync_api import Page, Route
 
@@ -80,10 +83,33 @@ class Watch:
         return opened
 
 
+# Fetched while menus and dialogs open (fetches=True): what a page needs to show them, never sends anything.
+_LOADS = ("script", "stylesheet", "image", "font")
+
+
+def _same_site(url: str, page_url: str) -> bool:
+    """The page's own host, or one of its subdomains or parent domain (www.example.com, api.example.com)."""
+    host, own = urlparse(url).hostname or "", urlparse(page_url).hostname or ""
+    base = own.removeprefix("www.")
+    return bool(host) and (host == own or host == base or host.endswith("." + base))
+
+
+def let_through(method: str, resource_type: str, url: str, page_url: str) -> bool:
+    """With fetches=True: GET requests for scripts, styles, images and fonts, and the page's own data
+    (fetch and XHR to its own site). Page loads, form sends and anything but GET stay blocked."""
+    if method != "GET":
+        return False
+    return resource_type in _LOADS or (resource_type in ("fetch", "xhr") and _same_site(url, page_url))
+
+
 @contextlib.contextmanager
-def blocked(page: Page, marks: tuple[str, ...] = ()) -> Iterator[Watch]:
-    """Block all requests in the browser context; on exit, remove the `marks` attributes from the page."""
+def blocked(page: Page, marks: tuple[str, ...] = (), fetches: bool = False) -> Iterator[Watch]:
+    """Block all requests in the browser context; on exit, remove the `marks` attributes from the page.
+
+    With `fetches`, what menus and dialogs load to show themselves gets through (see let_through).
+    """
     watch = Watch(page)
+    page_url = page.url
 
     def block(route: Route) -> None:
         # Whatever goes wrong below, the request must not get through.
@@ -100,6 +126,9 @@ def blocked(page: Page, marks: tuple[str, ...] = ()) -> Iterator[Watch]:
                     )
                 # 204 rather than abort: an aborted navigation shows an error page instead.
                 route.fulfill(status=204, body="")
+                return
+            if fetches and let_through(request.method, request.resource_type, request.url, page_url):
+                route.continue_()
                 return
             if request.resource_type in ("fetch", "xhr"):
                 watch.calls += 1

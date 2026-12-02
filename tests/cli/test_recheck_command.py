@@ -80,3 +80,25 @@ def test_a_persons_own_rechecks_are_not_limited(tmp_path, monkeypatch):
     for _ in range(4):
         assert CliRunner().invoke(main, ["recheck", str(folder)]).exit_code == 0
     assert len(rechecked) == 4
+
+
+def test_a_recheck_opens_as_many_menus_as_the_scan_did_unless_told_otherwise(tmp_path, monkeypatch):
+    from magnacoda.findings.models import ScanMeta
+
+    _scan_folder(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    logins = []
+
+    def fake(variants, on_variant=None, login=None):
+        logins.append(login)
+        return recheck.RecheckResult(datetime(2026, 10, 12), [recheck.VariantResult("", fixed=1)])
+
+    monkeypatch.setattr(recheck, "recheck_scan", fake)
+    monkeypatch.setattr(browser, "browser_available", lambda: False)
+    monkeypatch.setattr(cli, "_is_interactive", lambda: True)
+    CliRunner().invoke(main, ["recheck"], input="1\n")
+    CliRunner().invoke(main, ["recheck", "--menus", "all"], input="1\n")
+    meta = ScanMeta.model_construct(menus="all")
+    assert recheck.menus_for(meta, logins[0]) is None  # as the scan did
+    assert recheck.menus_for(ScanMeta.model_construct(menus=3), logins[0]) == 3
+    assert recheck.menus_for(ScanMeta.model_construct(menus=3), logins[1]) is None  # given now

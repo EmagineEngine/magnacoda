@@ -14,6 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from magnacoda import progress, ticks
 from magnacoda.browser import redirects, theme
@@ -32,7 +33,8 @@ from magnacoda.browser.stability import wait_for_stable
 from magnacoda.browser.widgets import try_widgets
 from magnacoda.config import ScanConfig
 from magnacoda.findings import normalize
-from magnacoda.findings.models import Finding, InteractionResult, ScanReport
+from magnacoda.findings.models import Finding, InteractionResult, ScanMeta, ScanReport
+from magnacoda.orchestrator import inside_checks
 from magnacoda.report.markdown_export import fix_targets
 from magnacoda.review_page import Variant
 
@@ -48,18 +50,33 @@ _TESTS = {
     "groups": {"group-without-name"},
     "hover": {"hover-not-persistent", "hover-not-hoverable", "hover-not-dismissible"},
     "shortcuts": {"single-key-shortcut"},
-    "widgets": {"expanded-not-updated", "toggle-without-expanded", "click-only", "keys-dont-work"},
+    "widgets": {
+        "expanded-not-updated",
+        "toggle-without-expanded",
+        "click-only",
+        "keys-dont-work",
+        "link-opens-content",
+        "opener-without-role",
+        "dialog-without-role",
+        "dialog-focus-not-moved",
+        "dialog-focus-escapes",
+        "focus-not-returned",
+        "opened-out-of-order",
+        "submenu-covered",
+    },
     "motion": {"moving-no-pause"},
 }
 
 
 @dataclass
 class Login:
-    """The login for a recheck: given now (never saved), else the scan's saved login file."""
+    """The login for a recheck: given now (never saved), else the scan's saved login file. Also the
+    --menus given now, else the scan's own."""
 
     cookies: list[tuple[str, str]] = field(default_factory=list)  # name, value
     headers: dict[str, str] = field(default_factory=dict)
     storage_state: Path | None = None
+    menus: int | None | Literal["saved"] = "saved"  # None: all
 
 
 @dataclass
@@ -219,6 +236,13 @@ def _test_again(
     return found, exists
 
 
+def menus_for(meta: ScanMeta, login: Login) -> int | None:
+    """How many controls to open: the --menus given now, else as many as the scan opened (None: all)."""
+    if login.menus != "saved":
+        return login.menus
+    return None if meta.menus == "all" else meta.menus
+
+
 def _test_in(
     report: ScanReport, old: list[Finding], login: Login, screen: str | None, scheme: str | None
 ) -> tuple[set[tuple[str, str]], dict[str, bool]]:
@@ -243,10 +267,14 @@ def _test_in(
         storage_state=storage_state,
         cookies=[{"name": name, "value": value, "url": report.url} for name, value in login.cookies],
         extra_http_headers=login.headers,
+        menus=menus_for(meta, login),
     )
     axe_rules = sorted({f.rule_id for f in old if f.source == "axe-core"})
     own = {f.rule_id.removeprefix("magnacoda/") for f in old if f.source == "magnacoda"}
     needed = {name for name, kinds in _TESTS.items() if kinds & own}
+    if any((f.check_data or {}).get("openedBy") for f in old):  # found inside a menu or dialog: open it again
+        needed.add("widgets")
+    opened: list[Finding] = []
     found: list[Finding] = []
     exists: dict[str, bool] = {}
     url = report.url
@@ -309,12 +337,17 @@ def _test_in(
         for name, run_test in (
             ("hover", try_hover_content),
             ("shortcuts", try_shortcuts),
-            ("widgets", try_widgets),
+            (
+                "widgets",
+                lambda page, result: try_widgets(
+                    page, result, inside_checks(page, config, url, opened), config.menus
+                ),
+            ),
         ):
             if name in needed:
-                progress.step("hovering, clicking and pressing single keys")
+                progress.step("opening menus and dialogs, hovering and pressing single keys")
                 run_test(page, interaction)
-        found += normalize.interaction_findings(interaction, url, 0)
+        found += normalize.interaction_findings(interaction, url, 0) + opened
     return {_key(f) for f in found}, exists
 
 

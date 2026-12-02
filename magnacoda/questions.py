@@ -2,8 +2,10 @@
 
 The same rules at every question: Ctrl+C or q cancels (click.Abort: "Cancelled."; clear does too, as
 Cleared, and the shell starts a fresh page), Enter takes what the brackets show ([Y/n], a default), and
-? alone prints hints and asks again. The hints say what the question takes, what Enter does and how to
-cancel; a question can add a sentence of its own (`hint`) or give hints of its own instead (`hints`).
+? alone prints hints and asks again, and help opens the help where it covers the running command (or the
+section a question names, `help_section`), then asks again. The hints say what the question takes, what
+Enter does, where help goes and how to cancel; a question can add a sentence of its own (`hint`) or give
+hints of its own instead (`hints`).
 Call printed() after printing, so a question doesn't add a second blank line.
 
 Every question ends with the shell prompt's chevron, in the same blue, so the place to type looks the
@@ -27,7 +29,8 @@ _last_blank = True
 CANCEL_WORDS = ("q",)  # typed alone at any question, like Ctrl+C
 CLEAR_WORDS = ("clear", "cls")  # cancel too, and the shell starts a fresh page, as clear does there
 HINTS_WORD = "?"  # typed alone at any question: hints, then the question again
-CANCEL_HINT = "Ctrl+C or q cancels at any time, ? for hints."
+HELP_WORDS = ("help", "--help", "-h")  # typed alone at any question: the help, then the question again
+CANCEL_HINT = "Ctrl+C or q cancels at any time, ? for hints, or type help."
 CHEVRON = "»"
 _accent: str | None = None  # the chevron's color as a Rich style ("" for none), once it is known
 
@@ -122,8 +125,13 @@ class _HintsAsked(Exception):
     """? was typed alone."""
 
 
+class _HelpAsked(Exception):
+    """help was typed alone."""
+
+
 def _check_cancel(value: Any) -> None:
-    """Raise click.Abort for a cancel word, Cleared for a clear word, _HintsAsked for ?."""
+    """Raise click.Abort for a cancel word, Cleared for a clear word, _HintsAsked for ?, _HelpAsked for
+    help."""
     word = value.strip().lower() if isinstance(value, str) else None
     if word in CLEAR_WORDS:
         raise Cleared
@@ -131,6 +139,8 @@ def _check_cancel(value: Any) -> None:
         raise click.Abort
     if word == HINTS_WORD:
         raise _HintsAsked
+    if word in HELP_WORDS:
+        raise _HelpAsked
 
 
 def _takes(kind: Any) -> str:
@@ -160,14 +170,37 @@ def _on_enter(given: Callable[[Any], Any], default: Any, hidden: bool) -> str:
     return f"Enter takes {taken}"
 
 
-def _automatic_hints(takes: str, enter: str) -> str:
+def _help_place(section: str | None) -> str | None:
+    """Where help opens: the question's own section, else the running command's (None: the overview)."""
+    from magnacoda import help_sections  # here: it imports the pager, which a question rarely needs
+
+    if section:
+        return section
+    context = click.get_current_context(silent=True)
+    return help_sections.place(context.command.name if context and context.command else None)
+
+
+def _automatic_hints(takes: str, enter: str, section: str | None = None) -> str:
+    """One line: what the question takes, what Enter does, where help goes, and how to cancel."""
+    place = _help_place(section)
+    helps = f"help opens the {place} help." if place else "help opens the help."
     if enter == "Enter cancels":
-        return "\n".join(line for line in (takes, "Enter, q or Ctrl+C cancels.") if line)
-    return "\n".join(line for line in (takes, f"{enter}." if enter else "", "q or Ctrl+C cancels.") if line)
+        return " ".join(part for part in (takes, helps, "Enter, q or Ctrl+C cancels.") if part)
+    return " ".join(
+        part for part in (takes, f"{enter}." if enter else "", helps, "q or Ctrl+C cancels.") if part
+    )
 
 
-def _prompt_with_hints(hints: Callable[[], str], err: bool, again: str | None = None, **prompt: Any) -> Any:
-    """click.prompt, again after hints (a blank line above and below, then `again`) each time ? is typed."""
+def _prompt_with_hints(
+    hints: Callable[[], str],
+    err: bool,
+    again: str | None = None,
+    intro: str | None = None,
+    section: str | None = None,
+    **prompt: Any,
+) -> Any:
+    """click.prompt, again after hints (a blank line above and below, then `again`) each time ? is typed,
+    and after the help (then `intro`, since the help took the screen) each time help is typed."""
     while True:
         try:
             return click.prompt(err=err, **prompt)
@@ -176,6 +209,11 @@ def _prompt_with_hints(hints: Callable[[], str], err: bool, again: str | None = 
             click.echo(wrap_for_stream(hints(), sys.stderr if err else sys.stdout), err=err)
             click.echo(err=err)
             _intro(again, err)
+        except _HelpAsked:
+            from magnacoda import help_sections
+
+            help_sections.show_help(click.get_current_context(), _help_place(section))
+            _intro(intro, err)
 
 
 def ask(
@@ -186,6 +224,7 @@ def ask(
     hint: str = "",
     hints: Callable[[], str] | None = None,
     keep_intro: bool = False,
+    help_section: str | None = None,
     **kwargs: Any,
 ) -> Any:
     """click.prompt with the standard spacing; `intro` (wrapped to the terminal) is shown just above.
@@ -201,13 +240,16 @@ def ask(
 
     def automatic() -> str:
         enter = _on_enter(given, kwargs.get("default"), bool(kwargs.get("hide_input")))
-        return "\n".join(part for part in (hint, _automatic_hints(_takes(kwargs.get("type")), enter)) if part)
+        automatic = _automatic_hints(_takes(kwargs.get("type")), enter, help_section)
+        return "\n".join(part for part in (hint, automatic) if part)
 
     shown = _wrapped(_shown(text, kwargs), sys.stderr if err else sys.stdout)
     answer = _prompt_with_hints(
         hints or automatic,
         err,
         again=intro if keep_intro else None,
+        intro=intro,
+        section=help_section,
         text=shown,
         value_proc=value_proc,
         prompt_suffix=_suffix(),
@@ -220,7 +262,13 @@ def ask(
 
 
 def ask_yes_no(
-    text: str, *, intro: str | None = None, default: bool = False, err: bool = False, hint: str = ""
+    text: str,
+    *,
+    intro: str | None = None,
+    default: bool = False,
+    err: bool = False,
+    hint: str = "",
+    help_section: str | None = None,
 ) -> bool:
     """A yes/no question shown as click.confirm shows it ([Y/n]: Enter takes the capital), with the
     standard spacing; q cancels, as Ctrl+C does; ? prints `hint` and the automatic hints."""
@@ -239,10 +287,18 @@ def ask_yes_no(
         raise click.BadParameter("type y or n, or press Enter.")
 
     suffix = "[Y/n]" if default else "[y/N]"
-    automatic = _automatic_hints("You can type y or n.", f"Enter takes {'yes' if default else 'no'}")
+
+    def hints() -> str:
+        automatic = _automatic_hints(
+            "You can type y or n.", f"Enter takes {'yes' if default else 'no'}", help_section
+        )
+        return f"{hint}\n{automatic}" if hint else automatic
+
     answer: bool = _prompt_with_hints(
-        lambda: f"{hint}\n{automatic}" if hint else automatic,
+        hints,
         err,
+        intro=intro,
+        section=help_section,
         text=_wrapped(f"{text} {suffix}", sys.stderr if err else sys.stdout),
         default="",
         show_default=False,

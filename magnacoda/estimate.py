@@ -41,8 +41,10 @@ _COUNT_SCRIPT = """
         hover: count('[aria-haspopup]:not([aria-haspopup="false"]), [aria-describedby], [data-tooltip], '
             + '[data-bs-toggle="tooltip"], [data-toggle="tooltip"], [popovertarget]'),
         // What the widget test clicks: not a button that would send its form.
-        toggles: Array.from(document.querySelectorAll('[aria-expanded], button, [role="button"]'))
-            .filter((el) => !(el.localName === 'button' && el.form && el.type !== 'button')).length,
+        toggles: Array.from(document.querySelectorAll(
+            '[aria-expanded], button, [role="button"], summary, a[href^="#"]'))
+            .filter((el) => !(el.localName === 'button' && el.form && el.type !== 'button')
+                && (!el.checkVisibility || el.checkVisibility())).length,
         pointer,
         walkMs: performance.now() - started,
     };
@@ -67,7 +69,7 @@ _COST = {
     "motion": 6.0,  # the motion watch, less what the screenshots already took
     "hover": 1.5,  # each trigger hovered (up to 12); some show something and take longer
     "shortcuts": 2.0,  # the single keys, and finding the mouse-only controls
-    "toggle": 1.1,  # each toggle clicked (up to 10)
+    "toggle": 3.8,  # each control opened, checked inside and closed again (measured on 6 sites, 2026-12-02)
 }
 
 # How long the walk over the page took per element on that laptop, to scale the costs for this computer.
@@ -98,6 +100,7 @@ class Choices:
     dark: bool = False  # a short dark-mode pass after each (browser/theme.py)
     quick: bool = False
     ai: str = "off"
+    menus: int | None = preferences.DEFAULT_MENUS  # None: all
 
 
 @dataclass
@@ -155,9 +158,9 @@ def estimate(probe: PageProbe, choices: Choices) -> Estimate:
     if images:
         page["screenshots of images"] = images
     if not choices.quick:
-        page["moving content, hovering, clicking and single keys"] = (
+        page["moving content, menus and dialogs, hovering and single keys"] = (
             max(c["motion"] - images, 0.0)
-            + (min(probe.hover, 12) * c["hover"] + c["shortcuts"] + min(probe.toggles, 10) * c["toggle"])
+            + (min(probe.hover, 12) * c["hover"] + c["shortcuts"] + _opened(probe, choices) * c["toggle"])
             * speed
         )
     if choices.dark:
@@ -174,6 +177,12 @@ def estimate(probe: PageProbe, choices: Choices) -> Estimate:
         page["AI"] = ai
     per_scan = sum(page.values())
     return Estimate(per_scan=per_scan, total=per_scan * max(choices.scans, 1), parts=page)
+
+
+def _opened(probe: PageProbe, choices: Choices) -> int:
+    """How many controls the scan will open."""
+    limit = preferences.MENUS_MAX if choices.menus is None else choices.menus
+    return min(probe.toggles, limit)
 
 
 def shown_seconds(seconds: float) -> int:
@@ -216,7 +225,41 @@ def _is_quick(scan: SavedScan) -> bool:
 
 
 def _choices(scan: SavedScan) -> Choices:
-    return Choices(scans=_scan_count(scan), dark=_both_themes(scan), quick=_is_quick(scan), ai=scan.ai)
+    return Choices(
+        scans=_scan_count(scan),
+        dark=_both_themes(scan),
+        quick=_is_quick(scan),
+        ai=scan.ai,
+        menus=_menus(scan),
+    )
+
+
+def _menus(scan: SavedScan) -> int | None:
+    """The scan's --menus (the last one given), else the preference."""
+    value = None
+    for i, token in enumerate(scan.extras):
+        name, eq, inline = token.partition("=")
+        if name == "--menus":
+            value = inline if eq else scan.extras[i + 1] if i + 1 < len(scan.extras) else None
+    try:
+        return preferences.parse_menus(value) if value is not None else preferences.load().menus
+    except ValueError:
+        return preferences.load().menus
+
+
+def _with_menus(scan: SavedScan, value: str) -> SavedScan:
+    extras: list[str] = []
+    skip = False
+    for token in scan.extras:
+        if skip:
+            skip = False
+            continue
+        name, eq, _ = token.partition("=")
+        if name == "--menus":
+            skip = not eq
+            continue
+        extras.append(token)
+    return dataclasses.replace(scan, extras=[*extras, "--menus", value])
 
 
 def _probe(scan: SavedScan) -> PageProbe:
@@ -251,8 +294,10 @@ def _faster_ways(scan: SavedScan) -> list[tuple[str, Change]]:
     ways: list[tuple[str, Change]] = []
     if not _is_quick(scan):
         ways.append(
-            ("Quick scan (no watching for moving content, hovering, clicking or single keys)", _quick_version)
+            ("Quick scan (no moving content, menus and dialogs, hovering or single keys)", _quick_version)
         )
+    if not _is_quick(scan) and _menus(scan) != 0:
+        ways.append(("No menus and dialogs (after editing only content)", lambda s: _with_menus(s, "none")))
     if scan.screen == "both":
         ways.append(("Desktop only, not mobile", lambda s: dataclasses.replace(s, screen="system")))
     if _both_themes(scan):
@@ -285,6 +330,7 @@ def offer_faster(scan: SavedScan, echo: Callable[[str], None] | None = None) -> 
     except (MagnacodaError, addresses.NotAnAddress) as exc:
         _echo(f"Couldn't check the page first ({str(exc).splitlines()[0]}); the scan will say more.")
         return scan if _start() else None
+    scan = _ask_all_menus(scan, probe, _echo)
     while True:
         result = estimate(probe, _choices(scan))
         click.get_current_context().meta["magnacoda.estimate"] = result.total  # for the spinner
@@ -312,6 +358,29 @@ def offer_faster(scan: SavedScan, echo: Callable[[str], None] | None = None) -> 
             return scan
         for index in picked:
             scan = ways[index][1](scan)
+
+
+def _ask_all_menus(scan: SavedScan, probe: PageProbe, echo: Callable[[str], None]) -> SavedScan:
+    """When the page has more buttons and links that might open something than the scan clicks, ask about
+    the rest."""
+    limit = _menus(scan)
+    if _is_quick(scan) or limit is None or limit == 0 or probe.toggles <= limit:
+        return scan
+    everything = _with_menus(scan, "all")
+    more = estimate(probe, _choices(everything)).total - estimate(probe, _choices(scan)).total
+    echo(
+        f"\nThe page has {probe.toggles} buttons and links that might open a menu or dialog; the scan "
+        f"clicks the first {limit}. The checklist leaves the rest to you."
+    )
+    hint = (
+        "To change how many a scan clicks, add --menus with a number, all or none, or set menus in "
+        "preferences.ini."
+    )
+    if questions.ask_yes_no(
+        f"Click all {probe.toggles}? It takes {duration(more)} longer.", default=False, hint=hint
+    ):
+        return everything
+    return scan
 
 
 def _start() -> bool:

@@ -24,6 +24,8 @@ VISIBILITY_HELPERS = """
     const shown = (el) => {
         const r = el.getBoundingClientRect();
         if (r.width < 1 || r.height < 1) return false;
+        // Inside a closed <details> (or content-visibility: hidden) it's laid out but not drawn.
+        if (el.checkVisibility && !el.checkVisibility()) return false;
         const cs = getComputedStyle(el);
         return cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05;
     };

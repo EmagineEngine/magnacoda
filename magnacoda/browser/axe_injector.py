@@ -32,9 +32,15 @@ _BRANDING = "axe.configure({branding: {application: 'magnacoda'}});"
 
 
 def run_axe(
-    page: Page, wcag_version: str, level: str, include_best_practice: bool, rules: list[str] | None = None
+    page: Page,
+    wcag_version: str,
+    level: str,
+    include_best_practice: bool,
+    rules: list[str] | None = None,
+    within: str | None = None,
 ) -> dict:
-    """Run axe-core on the page as it is now; with `rules`, only those (for a recheck).
+    """Run axe-core on the page as it is now; with `rules`, only those (for a recheck); with `within`, only
+    inside the element that CSS selector finds (an open menu or dialog).
 
     In Chromium it runs in an isolated world, so pages that patch built-ins (Prototype.js and the like)
     can't break it ("Result for unknown rule") and CSP can't block it. Firefox gets a script tag.
@@ -50,20 +56,23 @@ def run_axe(
         cdp = None
     if cdp is not None:
         try:
-            return _run_isolated(cdp, run_only)
+            return _run_isolated(cdp, run_only, within)
         finally:
             with contextlib.suppress(Exception):
                 cdp.detach()
     page.add_script_tag(content=_load_axe_source())
     try:
         page.evaluate(_BRANDING)
-        raw = page.evaluate("(runOnly) => axe.run(document, { runOnly })", run_only)
+        raw = page.evaluate(
+            "([runOnly, within]) => axe.run(within ? { include: [within] } : document, { runOnly })",
+            [run_only, within],
+        )
     except Exception as exc:
         raise AxeInjectionError(f"axe-core failed to run: {exc}") from exc
     return raw
 
 
-def _run_isolated(cdp: CDPSession, run_only: dict) -> dict:
+def _run_isolated(cdp: CDPSession, run_only: dict, within: str | None = None) -> dict:
     try:
         frame_id = cdp.send("Page.getFrameTree")["frameTree"]["frame"]["id"]
         world = cdp.send("Page.createIsolatedWorld", {"frameId": frame_id, "worldName": "magnacoda-axe"})
@@ -71,7 +80,8 @@ def _run_isolated(cdp: CDPSession, run_only: dict) -> dict:
         _evaluate(cdp, context, _load_axe_source())
         _evaluate(cdp, context, _BRANDING)
         options = json.dumps({"runOnly": run_only})
-        raw = _evaluate(cdp, context, f"axe.run(document, {options})")
+        where = json.dumps({"include": [within]}) if within else "document"
+        raw = _evaluate(cdp, context, f"axe.run({where}, {options})")
         if not isinstance(raw, dict):
             raise AxeInjectionError("axe-core failed to run: it returned no results")
         return raw

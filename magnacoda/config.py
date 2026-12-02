@@ -84,6 +84,8 @@ class ScanConfig(BaseModel):
     capture_images: bool = False
     # --quick: skip the slowest interaction tests (motion, hover, clicks, single keys).
     quick: bool = False
+    # --menus: how many buttons and links that might open a menu or dialog are clicked (None: all; 0: none).
+    menus: int | None = preferences.DEFAULT_MENUS
     user_agent: str | None = None
     extra_http_headers: dict[str, str] = Field(default_factory=dict)
     cookies: list[dict[str, str]] = Field(default_factory=list)  # name, value, url

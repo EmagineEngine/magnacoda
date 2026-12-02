@@ -1,5 +1,5 @@
 """? typed alone at a question: hints, then the same question again (questions.py); at the scan
-options questions, help's scan hints section."""
+options questions, help's scan hints section. help typed alone: the help, then the question again."""
 
 import re
 
@@ -31,16 +31,20 @@ def test_question_mark_gives_automatic_hints_and_asks_again():
         "?\n\n",
         lambda: questions.ask("Add a shortcut to", type=click.Choice(["menu", "skip"]), default="skip"),
     )
-    assert "You can type: menu, skip.\nEnter takes skip.\nq or Ctrl+C cancels." in out
+    assert "You can type: menu, skip. Enter takes skip. help opens the help. q or Ctrl+C cancels." in out
     assert out.count("Add a shortcut to") == 2 and out.rstrip().endswith("'skip'")
 
     _, out = _asked("?\ny\n", lambda: questions.ask_yes_no("Update now?", default=True))
-    assert "You can type y or n.\nEnter takes yes.\nq or Ctrl+C cancels." in out and "True" in out
+    assert (
+        "You can type y or n. Enter takes yes. help opens the help. q or Ctrl+C cancels." in out
+        and "True" in out
+    )
 
 
 def test_where_enter_cancels_the_hints_say_so():
     _, out = _asked("?\n2\n", lambda: cli._pick_number("Type a number", 3))
-    assert "You can type a number from 1 to 3.\nEnter, q or Ctrl+C cancels." in out
+    out = " ".join(out.split())
+    assert "You can type a number from 1 to 3. help opens the help. Enter, q or Ctrl+C cancels." in out
 
 
 def test_a_written_hint_comes_first():
@@ -93,3 +97,36 @@ def test_help_hints_names_the_scan_hints_and_help_scan_still_the_scan_section():
         section_matches(names, "hints") == section_matches(names, "scan hints") == [names.index("scan hints")]
     )
     assert section_matches(names, "scan") == [names.index("scan")]
+
+
+def _opened(monkeypatch) -> list:
+    from magnacoda import help_sections
+
+    opened: list = []
+    monkeypatch.setattr(help_sections, "show_help", lambda ctx, section=None: opened.append(section))
+    return opened
+
+
+def test_help_at_a_question_opens_the_running_commands_help_and_asks_again(monkeypatch):
+    opened = _opened(monkeypatch)
+
+    @click.command(name="wizard")
+    def wizard() -> None:
+        click.echo(repr(questions.ask_yes_no("Update now?", intro="Version 2 is out.", default=True)))
+
+    out = CliRunner().invoke(wizard, input="?\nhelp\nn\n").output
+    assert "You can type y or n. Enter takes yes. help opens the wizard help. q or Ctrl+C cancels." in out
+    assert opened == ["wizard"] and out.count("Update now?") == 3 and out.rstrip().endswith("False")
+    assert out.count("Version 2 is out.") == 2  # shown again after the help, which took the screen
+
+
+def test_a_question_can_name_its_own_help_section(monkeypatch):
+    opened = _opened(monkeypatch)
+    _, out = _asked("help\n?\n\n", lambda: questions.ask("Page", default="x", help_section="url-rules"))
+    assert opened == ["url-rules"] and "help opens the url-rules help." in out
+
+
+def test_help_at_the_scan_questions_opens_the_scan_help(monkeypatch, tmp_path):
+    opened = _opened(monkeypatch)
+    out, seen = _scan(monkeypatch, tmp_path, [], "help\nexample.com\nhelp\ndefaults\n")
+    assert opened == ["scan", "scan"] and seen

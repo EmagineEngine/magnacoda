@@ -210,7 +210,9 @@ The address can be short; the url-rules section explains how.
 - `--screen [desktop|mobile|both]`
   A desktop screen, a phone, or both in one scan. Default: desktop.
 - `--quick`, `--thorough`
-  Leave out, or run, the slowest tests (about 10 seconds a scan). Default: thorough.
+  Leave out, or run, the slowest tests (10 to 60 seconds a scan). Default: thorough.
+- `--menus [NUMBER|all|none]`
+  How many buttons and links that might open a menu or dialog to click. `none` skips them, as after editing only content. Default: 15.
 
 ### AI reasoning (needs your own Anthropic API key, or Claude Code logged in to your Claude subscription)
 
@@ -262,6 +264,7 @@ Type any of these on one line, as in --level AAA --screen both.
 - `--screen [desktop|mobile|both]` Screen size. Default: desktop.
 - `--color-scheme [light|dark|both]` Theme to scan. Default: both.
 - `--quick`, `--thorough` Leave out, or run, the slowest tests.
+- `--menus [NUMBER|all|none]` Menus and dialogs to open. Default: 15.
 ### AI reasoning
 
 - `--ai [off|explain|semantic]` How much AI to use. Default: off.

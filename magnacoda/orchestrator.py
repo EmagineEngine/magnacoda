@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from playwright.sync_api import Page
+
 from magnacoda import __version__, progress
 from magnacoda.browser import redirects
 from magnacoda.browser.axe_injector import axe_core_version, run_axe
@@ -14,6 +16,7 @@ from magnacoda.browser.launcher import DEFAULT_MOBILE_DEVICE, launch_page
 from magnacoda.browser.layout import check_layout
 from magnacoda.browser.media import note_media_tracks, read_motion, start_motion_watch
 from magnacoda.browser.nontext import check_nontext_contrast
+from magnacoda.browser.opened import Inside
 from magnacoda.browser.shortcuts import try_shortcuts
 from magnacoda.browser.stability import StabilityReport, wait_for_stable
 from magnacoda.browser.theme import OWN_RULES, axe_rules, fingerprint
@@ -22,7 +25,7 @@ from magnacoda.config import ScanConfig
 from magnacoda.consent import confirm_ai_usage
 from magnacoda.findings.checklist import build_checklist
 from magnacoda.findings.fix_templates import template_fix
-from magnacoda.findings.models import InteractionResult, ScanMeta, ScanReport
+from magnacoda.findings.models import FeatureExample, Finding, InteractionResult, ScanMeta, ScanReport
 from magnacoda.findings.normalize import (
     axe_raw_to_findings,
     axe_rule_results,
@@ -50,6 +53,30 @@ def _run_ai_step(fn):  # type: ignore[no-untyped-def]
                 "The Anthropic API rejected the configured key (invalid, revoked, or expired)."
             ) from exc
         raise
+
+
+def inside_checks(
+    page: Page, config: ScanConfig, url: str, into: list[Finding], raws: list[dict] | None = None
+) -> Inside:
+    """The checks to run inside each menu or dialog a control opens (browser/opened.py): axe-core and the
+    contrast of field borders and icons, only on what opened. Findings go `into` the list, saying which
+    control showed them (check_data "openedBy", which a recheck uses to open it again); `raws` collects
+    axe-core's results, for the checklist."""
+
+    def check(within: str, opener: FeatureExample) -> None:
+        raw = run_axe(page, config.wcag_version, config.level, config.include_best_practice, within=within)
+        if raws is not None:
+            raws.append(raw)
+        found = axe_raw_to_findings(raw, url) + nontext_findings(check_nontext_contrast(page, within), url, 0)
+        known = {f.finding_id for f in into}
+        for finding in found:
+            if finding.finding_id in known:
+                continue
+            finding.description += f' (seen after clicking "{opener.hint or opener.selector}")'
+            finding.check_data = {**(finding.check_data or {}), "openedBy": opener.selector}
+            into.append(finding)
+
+    return check
 
 
 def run_scan(config: ScanConfig, *, consent_given: bool = False) -> ScanReport:
@@ -89,6 +116,8 @@ def run_scan(config: ScanConfig, *, consent_given: bool = False) -> ScanReport:
         # These change the page, so they run last (with requests blocked). Forms are sent empty
         # before the field test fills them in.
         interaction = InteractionResult()
+        opened: list[Finding] = []  # problems inside what controls open, found by inside_checks
+        opened_raws: list[dict] = []
         if not config.quick:
             progress.step("watching for content that moves by itself")
             read_motion(page, interaction)
@@ -104,10 +133,12 @@ def run_scan(config: ScanConfig, *, consent_given: bool = False) -> ScanReport:
         progress.step("trying the form fields")
         on_input = try_form_fields(page)
         if not config.quick:
-            progress.step("hovering, clicking and pressing single keys")
+            progress.step("opening menus and dialogs, hovering and pressing single keys")
             try_hover_content(page, interaction)
             try_shortcuts(page, interaction)
-            try_widgets(page, interaction)
+            try_widgets(
+                page, interaction, inside_checks(page, config, landed, opened, opened_raws), config.menus
+            )
 
         redirects.note_timed(page, interaction)
         findings = axe_raw_to_findings(raw, config.url)
@@ -119,6 +150,10 @@ def run_scan(config: ScanConfig, *, consent_given: bool = False) -> ScanReport:
         findings += fields_findings(fields, config.url, start=len(findings))
         findings += empty_submit_findings(empty_submit, config.url, start=len(findings))
         findings += on_input_findings(on_input, config.url, start=len(findings))
+        ids = {f.finding_id for f in findings}
+        for finding in (f for f in opened if f.finding_id not in ids):
+            finding.dom_order_index = len(findings)
+            findings.append(finding)
         progress.step("finding the CSS behind the problems")
         attach_sources(page, findings)
 
@@ -172,7 +207,7 @@ def run_scan(config: ScanConfig, *, consent_given: bool = False) -> ScanReport:
         inapplicable_count=len(raw.get("inapplicable", [])),
         page_features=features,
         checklist=build_checklist(
-            raw,
+            _with_violations(raw, opened_raws),
             features,
             config.wcag_version,
             config.level,
@@ -245,6 +280,16 @@ def run_dark_pass(config: ScanConfig, light_colors: str | None) -> ScanReport | 
     )
 
 
+def _with_violations(raw: dict, more: list[dict]) -> dict:
+    """axe-core's results, with the violations it found inside menus and dialogs added (for the checklist)."""
+    if not more:
+        return raw
+    return {
+        **raw,
+        "violations": [*raw.get("violations", []), *(v for r in more for v in r.get("violations", []))],
+    }
+
+
 def _meta(config: ScanConfig, stability: StabilityReport) -> ScanMeta:
     return ScanMeta(
         tool_version=__version__,
@@ -259,6 +304,7 @@ def _meta(config: ScanConfig, stability: StabilityReport) -> ScanMeta:
         stability_elapsed_ms=stability.elapsed_ms,
         stability_reason=stability.reason,
         quick=config.quick,
+        menus="all" if config.menus is None else config.menus,
         storage_state=str(config.storage_state.resolve()) if config.storage_state else None,
         device=config.device or (DEFAULT_MOBILE_DEVICE if config.screen == "mobile" else None),
     )

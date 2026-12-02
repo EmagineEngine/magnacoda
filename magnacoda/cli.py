@@ -219,6 +219,13 @@ def _say_cancel_hint(ctx: click.Context) -> None:
         _echo(questions.CANCEL_HINT)
 
 
+def _menus_option(value: str) -> int | None:
+    try:
+        return preferences.parse_menus(value)
+    except ValueError:
+        raise click.BadParameter("give a number, all, or none.", param_hint="--menus") from None
+
+
 def _default_settings(wcag_version: str, level: str, quick: bool) -> str:
     quick_note = ", quick (set in preferences.ini)" if quick else ""
     return f"WCAG {wcag_version} {level}, a desktop screen, light and dark mode, no AI{quick_note}"
@@ -264,13 +271,10 @@ def _ask_address() -> str:
             show_default=False,
             value_proc=_nonempty_or_cancel,
             hints=hints,
+            help_section="scan",
         )
         intro = None
         word = " ".join(typed.lower().split())
-        if word == "help":
-            ctx.invoke(help_cmd, words=("scan",))
-            intro = about  # the help viewer took the screen
-            continue
         if word == "wizard":
             with wizard.make_context("wizard", [], parent=root) as wizard_ctx:
                 wizard.invoke(wizard_ctx)
@@ -432,6 +436,7 @@ def _ask_options(typed_url: str, url: str, defaults: str) -> None:
             show_default=False,
             value_proc=(lambda value: value.strip()) if gathered else _nonempty_or_cancel,
             hints=scan_hints,
+            help_section="scan",
         )
         intro = None
         word = " ".join(typed.lower().split())
@@ -441,10 +446,6 @@ def _ask_options(typed_url: str, url: str, defaults: str) -> None:
         if word in ("default", "defaults"):
             if not gathered or _ask_yes_no(f"Drop {shlex.join(gathered)} and scan with the defaults?"):
                 return
-            continue
-        if word in ("help", "--help", "-h"):
-            ctx.invoke(help_cmd, words=("scan",))
-            intro = None if gathered else about  # the opening lines say Enter cancels
             continue
         group = words.get(word)
         if group is not None:
@@ -871,6 +872,12 @@ def _variants_of(scan: saved_reports.SavedScan) -> list[review_page.Variant]:
     default=None,
     help="A saved login file. By default, the one the scan used, if it used one.",
 )
+@click.option(
+    "--menus",
+    default=None,
+    metavar="NUMBER|all|none",
+    help="How many of those buttons and links to click again. By default, as many as the scan did.",
+)
 @click.pass_context
 def recheck_cmd(
     ctx: click.Context,
@@ -878,6 +885,7 @@ def recheck_cmd(
     cookies: tuple[str, ...],
     extra_http_headers: dict[str, str],
     storage_state: Path | None,
+    menus: str | None,
 ) -> None:
     """Pick a saved scan, or name its folder, and test its Fix items again, in seconds: confirmed fixes
     are ticked, failures still there unticked, in the saved checklist itself (recheck.py). Behind a
@@ -890,7 +898,12 @@ def recheck_cmd(
             raise click.BadParameter(f"expected NAME=VALUE, got {item!r}", param_hint="--cookie")
         name, value = item.split("=", 1)
         parsed_cookies.append((name, value))
-    login = recheck.Login(parsed_cookies, dict(extra_http_headers or {}), storage_state)
+    login = recheck.Login(
+        parsed_cookies,
+        dict(extra_http_headers or {}),
+        storage_state,
+        "saved" if menus is None else _menus_option(menus),
+    )
     scan = _scan_to_recheck(folder)
     if scan is None:
         return
@@ -2268,9 +2281,17 @@ def _interactive(console: Console) -> bool:
 @click.option(
     "--quick/--thorough",
     default=None,
-    help="Quick: leave out the slowest tests that use the page (moving content, hovering, clicking, "
-    "single keys), about 10 seconds a scan. Default: the quick setting under [scan] in preferences.ini "
-    "(off).",
+    help="Quick: leave out the slowest tests that use the page (moving content, menus and dialogs, "
+    "hovering, single keys), 10 to 60 seconds a scan. Default: the quick setting under [scan] in "
+    "preferences.ini (off).",
+)
+@click.option(
+    "--menus",
+    default=None,
+    metavar="NUMBER|all|none",
+    help="How many buttons and links that might open a menu or dialog to click: a number, all, or "
+    "none (for a scan after editing only content). Default: the menus setting under [scan] in "
+    "preferences.ini (15).",
 )
 @click.option(
     "--show-findings",
@@ -2330,6 +2351,7 @@ def scan_cmd(
     level: WcagLevel,
     screen: str | None,
     quick: bool | None,
+    menus: str | None,
     show_findings: bool,
     output_path: Path | None,
     fail_on: FailOn,
@@ -2395,6 +2417,7 @@ def scan_cmd(
         level=level,
         include_best_practice=include_best_practice,
         quick=preferences.load().quick if quick is None else quick,
+        menus=preferences.load().menus if menus is None else _menus_option(menus),
         output_path=output_path,
         fail_on=fail_on,
         verbosity=verbose,
@@ -3192,14 +3215,11 @@ def _ask_other_options(scan: savedcommand.SavedScan) -> savedcommand.SavedScan:
             show_default=False,
             value_proc=lambda value: value.strip(),
             hints=scan_hints,
+            help_section="scan",
         )
         intro = None
         if not typed:
             return current
-        if typed.lower() in ("help", "--help", "-h"):
-            ctx.invoke(help_cmd, words=("scan",))
-            intro = None if changed else about
-            continue
         try:
             tokens = [] if typed == "-" else shlex.split(typed)
         except ValueError:
